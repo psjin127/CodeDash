@@ -10,3 +10,20 @@ backend/.env
 # OS files
 .DS_Store
 Thumbs.db
+
+# 1. 보안 관련 (가장 중요!)
+.env
+.env.local
+secrets.json
+
+# 2. 파이썬 가상환경 및 캐시
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# 3. 운영체제 및 기타
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
