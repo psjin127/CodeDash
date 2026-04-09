@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <h2>백엔드 통신 테스트</h2>
+    <button onclick="testConnect()">연결 테스트</button>
+    <p id="result">버튼을 눌러보세요.</p>
+
+    <script>
+        async function testConnect() {
+            try {
+                // 리더님의 실제 IP로 수정하세요!
+                const response = await fetch('http://10.32.12.209:8000/docs');
+                if (response.ok) {
+                    document.getElementById('result').innerText = "연결 성공! 백엔드가 응답합니다.";
+                    document.getElementById('result').style.color = "blue";
+                }
+            } catch (error) {
+                document.getElementById('result').innerText = "연결 실패: " + error;
+                document.getElementById('result').style.color = "red";
+            }
+        }
+    </script>
+</body>
+</html>

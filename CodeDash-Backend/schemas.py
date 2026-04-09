@@ -1,31 +1,59 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 from typing import Optional
+from datetime import datetime
 
-# 1. 프론트엔드에서 날아올 회원가입 데이터 양식
 class UserCreate(BaseModel):
     username: str
     password: str
-    school_name: str
+    email: EmailStr
+    nickname: str
+    school_name: Optional[str] = None
 
-# 2. 회원가입 완료 후 프론트엔드로 돌려줄 데이터 양식 (비밀번호 제외!)
 class UserResponse(BaseModel):
     id: int
     username: str
-    school_name: str
+    nickname: str
+    email: str
+    school_name: Optional[str]
+    current_title: str
+    current_border: str
     tier: str
     points: int
 
     class Config:
         from_attributes = True
 
-class UserLogin(BaseModel):
-    username: str
-    password: str
-
 class Token(BaseModel):
     access_token: str
     token_type: str
 
-class RecordCreate(BaseModel) :
+class RecordCreate(BaseModel):
+    typing_speed: int
+    accuracy: float
+    text_id: int 
+
+class Record(BaseModel):
+    id: int
     typing_speed: int
     accuracy: int
+    text_id: int
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class PracticeTextBase(BaseModel):
+    title: str
+    content: str
+    language: str
+    difficulty: str = "Normal"
+
+class PracticeTextCreate(PracticeTextBase):
+    pass
+
+class PracticeText(PracticeTextBase):
+    id: int
+
+    class Config:
+        from_attributes = True
