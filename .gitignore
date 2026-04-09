@@ -1,0 +1,12 @@
+# Node.js (Frontend)
+frontend/node_modules/
+frontend/dist/
+
+# Python (Backend)
+backend/__pycache__/
+backend/venv/
+backend/.env
+
+# OS files
+.DS_Store
+Thumbs.db
