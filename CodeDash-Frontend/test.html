@@ -8,7 +8,7 @@
     <script>
         async function testConnect() {
             try {
-                // 리더님의 실제 IP로 수정하세요!
+                // 실제 IP로 수정하세요!
                 const response = await fetch('http://10.32.12.209:8000/docs');
                 if (response.ok) {
                     document.getElementById('result').innerText = "연결 성공! 백엔드가 응답합니다.";

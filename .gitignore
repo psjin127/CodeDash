@@ -11,7 +11,7 @@ backend/.env
 .DS_Store
 Thumbs.db
 
-# 1. 보안 관련 (가장 중요!)
+# 1. 보안 관련
 .env
 .env.local
 secrets.json
