@@ -1,3 +1,39 @@
-export default function Temp() {
-  return <div></div>;
-}
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import ProtectedRoute from "../components/common/ProtectedRoute";
+import HomePage from "../pages/HomePage";
+import LoginPage from "../pages/LoginPage";
+import SignupPage from "../pages/SignupPage";
+import PracticeListPage from "../pages/PracticeListPage";
+import PracticePage from "../pages/PracticePage";
+import ResultPage from "../pages/ResultPage";
+
+const AppRouter = () => {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+        <Route path="/practice" element={<PracticeListPage />} />
+        <Route
+          path="/practice/:textId"
+          element={
+            <ProtectedRoute>
+              <PracticePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/result/:recordId"
+          element={
+            <ProtectedRoute>
+              <ResultPage />
+            </ProtectedRoute>
+          }
+        />
+      </Routes>
+    </BrowserRouter>
+  );
+};
+
+export default AppRouter;

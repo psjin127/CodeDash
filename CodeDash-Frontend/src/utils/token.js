@@ -1,9 +1,13 @@
-// typingMetrics.js
+export const TOKEN_KEY = "codedash_access_token";
 
-export const calculateSpeed = () => {
-  // TODO: 속도 계산
+export const saveToken = (token) => {
+  localStorage.setItem(TOKEN_KEY, token);
 };
 
-export const calculateAccuracy = () => {
-  // TODO: 정확도 계산
+export const getToken = () => {
+  return localStorage.getItem(TOKEN_KEY);
+};
+
+export const removeToken = () => {
+  localStorage.removeItem(TOKEN_KEY);
 };

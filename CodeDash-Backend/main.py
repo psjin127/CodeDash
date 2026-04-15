@@ -26,7 +26,7 @@ app = FastAPI(
 # CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],   # 배포 시 프론트 주소만 허용 권장
+    allow_origins=["http://localhost:5173"],   # 배포 시 프론트 주소만 허용 권장
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
