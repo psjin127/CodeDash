@@ -15,6 +15,7 @@ const SignupForm = () => {
     password: "",
     passwordConfirm: "",
   });
+
   const [errorMessage, setErrorMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -44,32 +45,74 @@ const SignupForm = () => {
         school_name: form.school_name,
         password: form.password,
       });
+
       navigate("/login");
     } catch (error) {
-      setErrorMessage("회원가입에 실패했습니다.");
+      setErrorMessage("회원가입에 실패했습니다. 입력 정보를 다시 확인해주세요.");
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-      <Input label="아이디" name="username" value={form.username} onChange={handleChange} />
-      <Input label="이메일" name="email" value={form.email} onChange={handleChange} />
-      <Input label="닉네임" name="nickname" value={form.nickname} onChange={handleChange} />
-      <Input label="학교명" name="school_name" value={form.school_name} onChange={handleChange} />
-      <Input label="비밀번호" type="password" name="password" value={form.password} onChange={handleChange} />
+    <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
       <Input
-        label="비밀번호 확인"
-        type="password"
-        name="passwordConfirm"
-        value={form.passwordConfirm}
+        label="아이디"
+        name="username"
+        value={form.username}
         onChange={handleChange}
+        placeholder="아이디를 입력하세요"
       />
 
-      {errorMessage && <p className="text-sm text-rose-500">{errorMessage}</p>}
+      <Input
+        label="이메일"
+        name="email"
+        value={form.email}
+        onChange={handleChange}
+        placeholder="이메일을 입력하세요"
+      />
 
-      <Button type="submit" disabled={submitting}>
+      <Input
+        label="닉네임"
+        name="nickname"
+        value={form.nickname}
+        onChange={handleChange}
+        placeholder="닉네임을 입력하세요"
+      />
+
+      <Input
+        label="학교명"
+        name="school_name"
+        value={form.school_name}
+        onChange={handleChange}
+        placeholder="학교명을 입력하세요"
+      />
+
+      <Input
+        label="비밀번호"
+        name="password"
+        type="password"
+        value={form.password}
+        onChange={handleChange}
+        placeholder="비밀번호를 입력하세요"
+      />
+
+      <Input
+        label="비밀번호 확인"
+        name="passwordConfirm"
+        type="password"
+        value={form.passwordConfirm}
+        onChange={handleChange}
+        placeholder="비밀번호를 다시 입력하세요"
+      />
+
+      {errorMessage && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
+          {errorMessage}
+        </div>
+      )}
+
+      <Button type="submit" disabled={submitting} className="mt-2">
         {submitting ? "가입 중..." : "회원가입"}
       </Button>
     </form>

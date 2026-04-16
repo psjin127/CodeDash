@@ -29,16 +29,16 @@ const LoginForm = () => {
 
     try {
       await login(form);
-      navigate("/practice");
+      navigate("/");
     } catch (error) {
-      setErrorMessage("로그인에 실패했습니다.");
+      setErrorMessage("아이디 또는 비밀번호가 올바르지 않습니다.");
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+    <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
       <Input
         label="아이디"
         name="username"
@@ -46,6 +46,7 @@ const LoginForm = () => {
         onChange={handleChange}
         placeholder="아이디를 입력하세요"
       />
+
       <Input
         label="비밀번호"
         name="password"
@@ -55,9 +56,13 @@ const LoginForm = () => {
         placeholder="비밀번호를 입력하세요"
       />
 
-      {errorMessage && <p className="text-sm text-rose-500">{errorMessage}</p>}
+      {errorMessage && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
+          {errorMessage}
+        </div>
+      )}
 
-      <Button type="submit" disabled={submitting}>
+      <Button type="submit" disabled={submitting} className="mt-2">
         {submitting ? "로그인 중..." : "로그인"}
       </Button>
     </form>

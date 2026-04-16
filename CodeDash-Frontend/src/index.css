@@ -31,10 +31,7 @@ body {
     background: #475569;
 }
 
-html,
-body,
-#root {
-    height: 100%;
-    margin: 0;
+body.typing-lock,
+html.typing-lock {
     overflow: hidden;
 }

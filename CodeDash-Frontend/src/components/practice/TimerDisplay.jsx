@@ -1,8 +1,21 @@
 const TimerDisplay = ({ seconds }) => {
+  const formatTime = () => {
+    const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+    const s = String(seconds % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  };
+
   return (
-    <div className="rounded-xl bg-white p-4 shadow-sm">
-      <p className="text-xs text-slate-500">시간</p>
-      <p className="mt-1 text-2xl font-bold">{seconds}s</p>
+    <div className="rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm">
+      <div className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+        Time
+      </div>
+      <div className="flex items-end justify-between">
+        <span className="text-2xl font-bold text-slate-800">
+          {formatTime()}
+        </span>
+        <span className="text-xs text-slate-400">min</span>
+      </div>
     </div>
   );
 };

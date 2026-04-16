@@ -1,8 +1,15 @@
 const SpeedDisplay = ({ wpm }) => {
   return (
-    <div className="rounded-xl bg-white p-4 shadow-sm">
-      <p className="text-xs text-slate-500">타자 속도</p>
-      <p className="mt-1 text-2xl font-bold">{wpm}</p>
+    <div className="rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm">
+      <div className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+        Speed
+      </div>
+      <div className="flex items-end justify-between">
+        <span className="text-2xl font-bold text-slate-800">
+          {wpm}
+        </span>
+        <span className="text-xs text-slate-400">WPM</span>
+      </div>
     </div>
   );
 };
