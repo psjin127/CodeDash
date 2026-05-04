@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr, ConfigDict
-from typing import Optional
+from typing import Optional, List, Literal
 from datetime import datetime
 
 
@@ -114,3 +114,43 @@ class RecordStatsResponse(BaseModel):
     avg_accuracy: float
     best_typing_speed: int
     best_accuracy: float
+
+# -------------------------
+# Gemini AI
+# -------------------------
+
+class CodeExplanationRequest(BaseModel):
+    record_id: int
+
+class CodeExplanationResponse(BaseModel):
+    summary: str
+    key_concepts: List[str]
+    line_by_line: List[str]
+    expected_output: Optional[str] = None
+    feedback: str
+
+
+class CustomPracticeRequest(BaseModel):
+    language: str
+    difficulty: Literal["Easy", "Normal", "Hard"] = "Normal"
+    topic: Optional[str] = None
+
+
+class CustomPracticeResponse(BaseModel):
+    id: int
+    title: str
+    content: str
+    language: str
+    difficulty: str
+    reason: str
+    goal: str
+
+
+class AIPracticeTextSummary(BaseModel):
+    id: int
+    title: str
+    language: str
+    difficulty: str
+    created_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
