@@ -1,4 +1,8 @@
+import os
+import json
 from datetime import datetime, timedelta
+from dotenv import load_dotenv
+from google import genai
 
 from fastapi import FastAPI, Depends, HTTPException, status, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,6 +20,15 @@ from database import engine, SessionLocal
 # 테이블 생성
 # models.Base.metadata.drop_all(bind=engine) 
 models.Base.metadata.create_all(bind=engine)
+
+load_dotenv()
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+
+if not GEMINI_API_KEY:
+    print("WARNING: GEMINI_API_KEY가 설정되지 않았습니다.")
+
+client = genai.Client(api_key=GEMINI_API_KEY)
 
 app = FastAPI(
     title="CodeDash API",
@@ -91,6 +104,130 @@ def get_current_user(
 
     return user
 
+def safe_json_parse(text: str):
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        cleaned = text.strip()
+        if cleaned.startswith("```json"):
+            cleaned = cleaned.replace("```json", "").replace("```", "").strip()
+        elif cleaned.startswith("```"):
+            cleaned = cleaned.replace("```", "").strip()
+        return json.loads(cleaned)
+
+
+def generate_code_explanation_with_gemini(
+    title: str,
+    content: str,
+    language: str,
+    difficulty: str,
+    typing_speed: int,
+    accuracy: float,
+    mistake_count: int,
+    duration: int | None,
+):
+    if not GEMINI_API_KEY:
+        raise HTTPException(status_code=500, detail="GEMINI_API_KEY가 설정되지 않았습니다.")
+
+    prompt = f"""
+너는 초보 개발자를 위한 코드 학습 도우미야.
+아래 코드는 사용자가 CodeDash에서 타자 연습한 코드야.
+사용자가 단순히 코드를 따라 치는 것에서 끝나지 않고, 코드의 의미와 실행 결과를 이해할 수 있도록 쉽게 설명해줘.
+
+[사용자 타자 기록]
+- 타자 속도: {typing_speed} WPM
+- 정확도: {accuracy}%
+- 실수 개수: {mistake_count}
+- 소요 시간: {duration}초
+
+[코드 정보]
+- 제목: {title}
+- 언어: {language}
+- 난이도: {difficulty}
+
+[코드]
+{content}
+
+[응답 조건]
+1. 대학생 초보 개발자가 이해할 수 있도록 쉽게 설명할 것
+2. 너무 어려운 용어를 사용하지 말 것
+3. 코드 전체가 무엇을 하는지 먼저 설명할 것
+4. 중요한 문법을 정리할 것
+5. 가능하면 줄 단위로 설명할 것
+6. 코드의 예상 실행 결과를 알려줄 것
+7. 사용자의 타자 속도, 정확도, 실수 개수를 바탕으로 짧은 피드백을 제공할 것
+8. 반드시 아래 JSON 형식으로만 응답할 것
+
+{{
+ "summary": "코드 전체 설명",
+ "key_concepts": ["중요 문법1", "중요 문법2"],
+ "line_by_line": ["1번째 줄 설명", "2번째 줄 설명"],
+ "expected_output": "예상 실행 결과. 출력값이 명확하지 않으면 null",
+ "feedback": "사용자의 타자 기록을 바탕으로 한 짧은 피드백"
+}}
+"""
+
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt,
+    )
+
+    return safe_json_parse(response.text)
+
+
+def generate_custom_practice_with_gemini(
+    language: str,
+    difficulty: str,
+    topic: str | None,
+    avg_typing_speed: float,
+    avg_accuracy: float,
+    avg_mistake_count: float,
+    total_records: int,
+):
+    if not GEMINI_API_KEY:
+        raise HTTPException(status_code=500, detail="GEMINI_API_KEY가 설정되지 않았습니다.")
+
+    prompt = f"""
+너는 코드 타자 연습 서비스를 위한 맞춤형 코드 생성 AI야.
+아래 사용자의 기록을 참고해서 타자 연습에 적합한 코드를 생성해줘.
+
+[사용자 기록]
+- 총 연습 횟수: {total_records}
+- 평균 타자 속도: {avg_typing_speed} WPM
+- 평균 정확도: {avg_accuracy}%
+- 평균 실수 개수: {avg_mistake_count}
+
+[요청 조건]
+- 언어: {language}
+- 난이도: {difficulty}
+- 주제: {topic or "자유 주제"}
+
+[생성 조건]
+1. Easy는 3~6줄 정도로 작성할 것
+2. Normal은 6~12줄 정도로 작성할 것
+3. Hard는 12~20줄 정도로 작성할 것
+4. 외부 라이브러리는 사용하지 말 것
+5. 파일 삭제, 시스템 명령어, 네트워크 요청, 위험한 코드는 작성하지 말 것
+6. 실행 가능한 코드로 작성할 것
+7. 코드 타자 연습에 적합하게 작성할 것
+8. 반드시 아래 JSON 형식으로만 응답할 것
+
+{{
+ "title": "코드 제목",
+ "content": "생성된 코드",
+ "language": "{language}",
+ "difficulty": "{difficulty}",
+ "reason": "이 코드를 추천한 이유",
+ "goal": "이 코드로 연습할 수 있는 목표"
+}}
+"""
+
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt,
+    )
+
+    return safe_json_parse(response.text)
 
 # -------------------------
 # 기본 확인용 API
@@ -337,3 +474,179 @@ def get_my_record_stats(
         "best_typing_speed": int(best_typing_speed),
         "best_accuracy": round(float(best_accuracy), 2),
     }
+
+# -------------------------
+# Gemini AI
+# -------------------------
+@app.post("/ai/explain-record", response_model=schemas.CodeExplanationResponse, tags=["AI"])
+def explain_record(
+    request: schemas.CodeExplanationRequest,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    record = (
+        db.query(models.Record)
+        .filter(
+            models.Record.id == request.record_id,
+            models.Record.user_id == current_user.id,
+        )
+        .first()
+    )
+
+    if not record:
+        raise HTTPException(status_code=404, detail="기록을 찾을 수 없습니다.")
+
+    practice_text = (
+        db.query(models.PracticeText)
+        .filter(models.PracticeText.id == record.text_id)
+        .first()
+    )
+
+    if not practice_text:
+        raise HTTPException(status_code=404, detail="연습 텍스트를 찾을 수 없습니다.")
+
+    existing = (
+        db.query(models.AIExplanation)
+        .filter(models.AIExplanation.record_id == record.id)
+        .first()
+    )
+
+    if existing:
+        return schemas.CodeExplanationResponse(
+            summary=existing.summary,
+            key_concepts=json.loads(existing.key_concepts) if existing.key_concepts else [],
+            line_by_line=json.loads(existing.line_by_line) if existing.line_by_line else [],
+            expected_output=existing.expected_output,
+            feedback=existing.feedback or "",
+        )
+
+    try:
+        result = generate_code_explanation_with_gemini(
+            title=practice_text.title,
+            content=practice_text.content,
+            language=practice_text.language,
+            difficulty=practice_text.difficulty,
+            typing_speed=record.typing_speed,
+            accuracy=record.accuracy,
+            mistake_count=record.mistake_count,
+            duration=record.duration,
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"AI 코드 해설 생성 중 오류가 발생했습니다: {str(e)}",
+        )
+
+    ai_explanation = models.AIExplanation(
+        record_id=record.id,
+        summary=result.get("summary", ""),
+        key_concepts=json.dumps(result.get("key_concepts", []), ensure_ascii=False),
+        line_by_line=json.dumps(result.get("line_by_line", []), ensure_ascii=False),
+        expected_output=result.get("expected_output"),
+        feedback=result.get("feedback", ""),
+    )
+
+    db.add(ai_explanation)
+    db.commit()
+
+    return schemas.CodeExplanationResponse(
+        summary=result.get("summary", ""),
+        key_concepts=result.get("key_concepts", []),
+        line_by_line=result.get("line_by_line", []),
+        expected_output=result.get("expected_output"),
+        feedback=result.get("feedback", ""),
+    )
+
+
+@app.post("/ai/custom-practice", response_model=schemas.CustomPracticeResponse, tags=["AI"])
+def create_custom_practice(
+    request: schemas.CustomPracticeRequest,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    total_records = (
+        db.query(func.count(models.Record.id))
+        .filter(models.Record.user_id == current_user.id)
+        .scalar()
+    ) or 0
+
+    avg_typing_speed = (
+        db.query(func.avg(models.Record.typing_speed))
+        .filter(models.Record.user_id == current_user.id)
+        .scalar()
+    ) or 0
+
+    avg_accuracy = (
+        db.query(func.avg(models.Record.accuracy))
+        .filter(models.Record.user_id == current_user.id)
+        .scalar()
+    ) or 0
+
+    avg_mistake_count = (
+        db.query(func.avg(models.Record.mistake_count))
+        .filter(models.Record.user_id == current_user.id)
+        .scalar()
+    ) or 0
+
+    try:
+        result = generate_custom_practice_with_gemini(
+            language=request.language,
+            difficulty=request.difficulty,
+            topic=request.topic,
+            avg_typing_speed=round(float(avg_typing_speed), 2),
+            avg_accuracy=round(float(avg_accuracy), 2),
+            avg_mistake_count=round(float(avg_mistake_count), 2),
+            total_records=int(total_records),
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"AI 맞춤형 코드 생성 중 오류가 발생했습니다: {str(e)}",
+        )
+
+    content = result.get("content", "").strip()
+
+    if not content:
+        raise HTTPException(status_code=500, detail="AI가 코드를 생성하지 못했습니다.")
+
+    db_text = models.PracticeText(
+        title=result.get("title", "AI 맞춤형 연습 코드"),
+        content=content,
+        language=result.get("language", request.language),
+        difficulty=result.get("difficulty", request.difficulty),
+        is_ai_generated=True,
+        creator_id=current_user.id,
+    )
+
+    db.add(db_text)
+    db.commit()
+    db.refresh(db_text)
+
+    return schemas.CustomPracticeResponse(
+        id=db_text.id,
+        title=db_text.title,
+        content=db_text.content,
+        language=db_text.language,
+        difficulty=db_text.difficulty,
+        reason=result.get("reason", "사용자의 기록을 바탕으로 생성된 코드입니다."),
+        goal=result.get("goal", "정확도와 속도를 함께 향상하는 것이 목표입니다."),
+    )
+
+
+@app.get("/mypage/ai-practices", response_model=list[schemas.AIPracticeTextSummary], tags=["MyPage"])
+def get_my_ai_practices(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    query = db.query(models.PracticeText).filter(
+        models.PracticeText.is_ai_generated == True,
+        models.PracticeText.creator_id == current_user.id,
+    )
+
+    if hasattr(models.PracticeText, "created_at"):
+        query = query.order_by(models.PracticeText.created_at.desc())
+    else:
+        query = query.order_by(models.PracticeText.id.desc())
+
+    texts = query.all()
+    return texts

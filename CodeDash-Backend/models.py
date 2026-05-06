@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Text, Float
+from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Text, Float, Boolean
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from database import Base
@@ -33,8 +33,11 @@ class PracticeText(Base):
     language = Column(String(20), index=True, nullable=False)
     difficulty = Column(String(20), default="Normal")
 
-    records = relationship("Record", back_populates="text", cascade="all, delete-orphan")
+    is_ai_generated = Column(Boolean, default=False)
+    creator_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
 
+    records = relationship("Record", back_populates="text", cascade="all, delete-orphan")
 
 class Record(Base):
     __tablename__ = "records"
@@ -54,3 +57,18 @@ class Record(Base):
 
     user = relationship("User", back_populates="records")
     text = relationship("PracticeText", back_populates="records")
+
+
+class AIExplanation(Base):
+    __tablename__ = "ai_explanations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    record_id = Column(Integer, ForeignKey("records.id"), nullable=False, unique=True)
+
+    summary = Column(Text, nullable=False)
+    key_concepts = Column(Text, nullable=True)
+    line_by_line = Column(Text, nullable=True)
+    expected_output = Column(Text, nullable=True)
+    feedback = Column(Text, nullable=True)
+
+    created_at = Column(DateTime, server_default=func.now())

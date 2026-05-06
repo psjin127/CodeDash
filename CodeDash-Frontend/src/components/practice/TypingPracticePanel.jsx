@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const KEYWORDS = new Set([
   "import",
@@ -36,6 +36,14 @@ const KEYWORDS = new Set([
   "not",
   "and",
   "or",
+  "public",
+  "static",
+  "void",
+  "int",
+  "String",
+  "System",
+  "out",
+  "println",
 ]);
 
 const normalizeValue = (value) => {
@@ -43,6 +51,10 @@ const normalizeValue = (value) => {
     .replace(/\r\n/g, "\n")
     .replace(/\r/g, "\n")
     .normalize("NFC");
+};
+
+const toChars = (value) => {
+  return Array.from(normalizeValue(value));
 };
 
 const getSyntaxClass = (char, index, source) => {
@@ -119,9 +131,10 @@ const TypingPracticePanel = ({
   onChange,
   title = "UserProfile.tsx",
 }) => {
-  const panelRef = useRef(null);
+  const inputRef = useRef(null);
   const currentLineRef = useRef(null);
   const scrollContainerRef = useRef(null);
+  const [isComposing, setIsComposing] = useState(false);
 
   const normalizedText = useMemo(() => normalizeValue(text), [text]);
   const normalizedTypedText = useMemo(
@@ -129,8 +142,17 @@ const TypingPracticePanel = ({
     [typedText]
   );
 
+  const targetChars = useMemo(() => toChars(normalizedText), [normalizedText]);
+  const typedChars = useMemo(
+    () => toChars(normalizedTypedText),
+    [normalizedTypedText]
+  );
+
+  const typedLength = typedChars.length;
+  const targetLength = targetChars.length;
+
   useEffect(() => {
-    panelRef.current?.focus();
+    inputRef.current?.focus();
   }, []);
 
   useEffect(() => {
@@ -153,22 +175,25 @@ const TypingPracticePanel = ({
     });
   }, [normalizedTypedText]);
 
-  const focusPanel = () => {
-    panelRef.current?.focus();
+  const focusInput = () => {
+    inputRef.current?.focus();
   };
 
   const getCurrentLineStartIndex = (value) => {
-    const lastNewLineIndex = value.lastIndexOf("\n");
+    const chars = toChars(value);
+    const lastNewLineIndex = chars.lastIndexOf("\n");
+
     return lastNewLineIndex === -1 ? 0 : lastNewLineIndex + 1;
   };
 
   const getCurrentEditableStartIndex = (value) => {
+    const chars = targetChars;
     const lineStart = getCurrentLineStartIndex(value);
     let index = lineStart;
 
     while (
-      index < normalizedText.length &&
-      (normalizedText[index] === " " || normalizedText[index] === "\t")
+      index < chars.length &&
+      (chars[index] === " " || chars[index] === "\t")
     ) {
       index += 1;
     }
@@ -176,60 +201,87 @@ const TypingPracticePanel = ({
     return index;
   };
 
-  const autoAdvanceLineBreakAndIndent = (value) => {
-    let nextValue = value;
+  const limitToTargetLength = (value) => {
+    const chars = toChars(value);
 
-    while (nextValue.length < normalizedText.length) {
-      const nextChar = normalizedText[nextValue.length];
+    if (chars.length <= targetLength) {
+      return chars.join("");
+    }
+
+    return chars.slice(0, targetLength).join("");
+  };
+
+  const autoAdvanceLineBreakAndIndent = (value) => {
+    const nextChars = toChars(value);
+
+    while (nextChars.length < targetChars.length) {
+      const nextChar = targetChars[nextChars.length];
 
       if (nextChar === "\n") {
-        nextValue += "\n";
+        nextChars.push("\n");
       } else {
         break;
       }
     }
 
     const isLineStart =
-      nextValue.length === 0 || nextValue[nextValue.length - 1] === "\n";
+      nextChars.length === 0 || nextChars[nextChars.length - 1] === "\n";
 
     if (isLineStart) {
-      while (nextValue.length < normalizedText.length) {
-        const nextChar = normalizedText[nextValue.length];
+      while (nextChars.length < targetChars.length) {
+        const nextChar = targetChars[nextChars.length];
 
         if (nextChar === " " || nextChar === "\t") {
-          nextValue += nextChar;
+          nextChars.push(nextChar);
         } else {
           break;
         }
       }
     }
 
-    return nextValue;
+    return limitToTargetLength(nextChars.join(""));
   };
 
-  const appendChar = (char) => {
-    let nextValue = normalizedTypedText + char;
-    nextValue = autoAdvanceLineBreakAndIndent(nextValue);
+  const removeChar = () => {
+    const editableStart = getCurrentEditableStartIndex(normalizedTypedText);
+    const currentChars = toChars(normalizedTypedText);
 
-    if (nextValue.length > normalizedText.length) {
-      nextValue = nextValue.slice(0, normalizedText.length);
+    if (currentChars.length <= editableStart) {
+      return;
+    }
+
+    const nextValue = currentChars.slice(0, -1).join("");
+    onChange(nextValue);
+  };
+
+  const handleChange = (e) => {
+    const rawValue = normalizeValue(e.target.value);
+    let nextValue = limitToTargetLength(rawValue);
+
+    if (!isComposing) {
+      nextValue = autoAdvanceLineBreakAndIndent(nextValue);
     }
 
     onChange(nextValue);
   };
 
-  const removeChar = () => {
-    const editableStart = getCurrentEditableStartIndex(normalizedTypedText);
+  const handleCompositionStart = () => {
+    setIsComposing(true);
+  };
 
-    if (normalizedTypedText.length <= editableStart) {
-      return;
-    }
+  const handleCompositionEnd = (e) => {
+    setIsComposing(false);
 
-    onChange(normalizedTypedText.slice(0, -1));
+    const rawValue = normalizeValue(e.currentTarget.value);
+    const nextValue = autoAdvanceLineBreakAndIndent(limitToTargetLength(rawValue));
+
+    onChange(nextValue);
   };
 
   const handleKeyDown = (e) => {
-    if (e.nativeEvent.isComposing) return;
+    if (e.nativeEvent.isComposing || isComposing) {
+      return;
+    }
 
     if (e.ctrlKey || e.metaKey || e.altKey) {
       return;
@@ -245,25 +297,14 @@ const TypingPracticePanel = ({
       e.preventDefault();
       return;
     }
-
-    if (e.key === "Enter") {
-      e.preventDefault();
-      appendChar("\n");
-      return;
-    }
-
-    if (e.key.length === 1) {
-      e.preventDefault();
-      appendChar(e.key);
-    }
   };
 
   const getCharStatus = (index, char) => {
-    if (index < normalizedTypedText.length) {
-      return normalizedTypedText[index] === char ? "correct" : "wrong";
+    if (index < typedChars.length) {
+      return typedChars[index] === char ? "correct" : "wrong";
     }
 
-    if (index === normalizedTypedText.length) {
+    if (index === typedChars.length) {
       return "current";
     }
 
@@ -277,13 +318,15 @@ const TypingPracticePanel = ({
 
     return lines.map((line, lineIdx) => {
       const lineNumber = lineIdx + 1;
-      const lineStartIndex = globalIndex;
-      const lineEndIndex = globalIndex + line.length;
-      const currentIndexInThisLine =
-        normalizedTypedText.length >= lineStartIndex &&
-        normalizedTypedText.length <= lineEndIndex;
+      const lineChars = Array.from(line);
 
-      const spans = line.split("").map((char) => {
+      const lineStartIndex = globalIndex;
+      const lineEndIndex = globalIndex + lineChars.length;
+
+      const currentIndexInThisLine =
+        typedLength >= lineStartIndex && typedLength <= lineEndIndex;
+
+      const spans = lineChars.map((char) => {
         const currentIndex = globalIndex;
         const status = getCharStatus(currentIndex, char);
         globalIndex += 1;
@@ -330,7 +373,12 @@ const TypingPracticePanel = ({
         </div>
       );
     });
-  }, [normalizedText, normalizedTypedText, lines]);
+  }, [
+    lines,
+    normalizedText,
+    typedChars,
+    typedLength,
+  ]);
 
   return (
     <div className="group relative">
@@ -357,12 +405,23 @@ const TypingPracticePanel = ({
       </div>
 
       <section
-        ref={panelRef}
-        tabIndex={0}
-        onClick={focusPanel}
-        onKeyDown={handleKeyDown}
-        className="relative cursor-text rounded-b-2xl bg-[#1e1e1e] outline-none shadow-[0_0_20px_rgba(0,88,190,0.05)] focus:ring-2 focus:ring-blue-500/40"
+        onClick={focusInput}
+        className="relative cursor-text rounded-b-2xl bg-[#1e1e1e] outline-none shadow-[0_0_20px_rgba(0,88,190,0.05)] focus-within:ring-2 focus-within:ring-blue-500/40"
       >
+        <textarea
+          ref={inputRef}
+          value={normalizedTypedText}
+          onChange={handleChange}
+          onCompositionStart={handleCompositionStart}
+          onCompositionEnd={handleCompositionEnd}
+          onKeyDown={handleKeyDown}
+          className="absolute inset-0 z-10 h-full w-full resize-none bg-transparent text-transparent caret-transparent opacity-0 outline-none"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          autoCorrect="off"
+        />
+
         <div
           ref={scrollContainerRef}
           className="codedash-scroll max-h-[520px] overflow-y-auto p-8 font-mono text-lg leading-8"
@@ -370,6 +429,11 @@ const TypingPracticePanel = ({
           <div className="mb-4 text-xs tracking-widest text-slate-500">
             패널을 클릭한 뒤 바로 타이핑하세요
           </div>
+
+          <div className="mb-3 text-xs text-slate-600">
+            {typedLength} / {targetLength}
+          </div>
+
           <div className="space-y-1">{renderedText}</div>
         </div>
       </section>
