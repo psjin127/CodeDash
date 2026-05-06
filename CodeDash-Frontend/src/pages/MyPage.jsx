@@ -1,6 +1,29 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { getMyProfile } from "../api/userApi";
 
 export default function MyPage() {
+      const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const data = await getMyProfile();
+        setUser(data);
+      } catch (error) {
+        console.error("내 정보 불러오기 실패:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUser();
+  }, []);
+
+  if (loading) {
+    return <div className="p-10">내 정보를 불러오는 중...</div>;
+  }
+
   return (
     <div className="min-h-screen bg-[#f6f7fb] flex font-sans">
       
@@ -42,7 +65,7 @@ export default function MyPage() {
         <div className="mt-auto">
           <div className="bg-blue-100 rounded-3xl p-5">
             <div className="text-blue-700 font-bold text-sm mb-3">
-              아티산 코더
+              {user?.nickname || user?.username || "사용자"}
             </div>
 
             <div className="h-2 bg-blue-200 rounded-full overflow-hidden">
@@ -50,7 +73,7 @@ export default function MyPage() {
             </div>
 
             <p className="text-xs text-slate-500 mt-2">
-              다음 등급까지 85%
+              {user?.points ? `${user.points} 포인트 보유` : "0 포인트 보유"}
             </p>
           </div>
         </div>
@@ -79,24 +102,24 @@ export default function MyPage() {
                 <div className="w-40 h-40 rounded-[2rem] bg-gradient-to-br from-blue-400 to-indigo-600"></div>
 
                 <div className="absolute -bottom-3 -right-3 bg-indigo-600 text-white px-4 py-2 rounded-full text-sm font-bold">
-                  Level 42
+                  {user?.points ? `${user.points} P` : "0 P"}
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center gap-3 mb-3 flex-wrap">
                   <h1 className="text-5xl font-black">
-                    아티산 코더
+                    {user?.nickname || user?.username || "사용자"}
                   </h1>
 
                   <span className="bg-blue-600 text-white text-xs px-3 py-1 rounded-lg font-bold">
-                    골드 티어
+                    {user?.tier || "기본 티어"}
                   </span>
                 </div>
 
                 <p className="text-slate-600 leading-7 max-w-xl">
-                  2023년부터 깔끔한 코드 작성과 디지털 로직 마스터링에 집중하고 있습니다.
-                  현재 React와 TypeScript 타이핑 패턴을 완성하는 데 주력하고 있습니다.
+                  ? `${user.school_name} 소속으로 CodeDash에서 코딩 타자 연습을 진행하고 있습니다.`
+                  : "CodeDash에서 코딩 타자 연습을 진행하고 있습니다."
                 </p>
 
                 <div className="flex gap-8 mt-6 flex-wrap">
@@ -106,7 +129,7 @@ export default function MyPage() {
                     </p>
 
                     <p className="font-bold text-lg">
-                      Jan 12, 2023
+                      {user?.created_at?.slice(0, 10) || "-"}
                     </p>
                   </div>
 
@@ -116,17 +139,17 @@ export default function MyPage() {
                     </p>
 
                     <p className="font-bold text-lg">
-                      Top 3.2%
+                      {user?.tier || "기본"}
                     </p>
                   </div>
 
                   <div>
                     <p className="text-xs text-slate-400 font-bold uppercase">
-                      연습 수
+                      포인트
                     </p>
 
                     <p className="font-bold text-lg">
-                      158
+                      {user?.points ?? 0}
                     </p>
                   </div>
                 </div>
