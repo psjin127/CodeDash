@@ -9,6 +9,8 @@ import AccuracyDisplay from "../components/practice/AccuracyDisplay";
 import SpeedDisplay from "../components/practice/SpeedDisplay";
 import TypingPracticePanel from "../components/practice/TypingPracticePanel";
 import Button from "../components/common/Button";
+import ResultModal from "../components/result/ResultModal";
+import { explainRecord } from "../api/aiApi";
 
 const normalizeText = (value) => {
   return (value || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
@@ -112,36 +114,49 @@ const PracticePage = () => {
     setTypedText(value);
   };
 
-  const handleSubmit = async () => {
-    if (!text) return;
-
-    if (!startTime || typedText.length === 0) {
-      alert("먼저 타이핑을 시작해주세요.");
-      return;
-    }
-
-    setSubmitting(true);
-
-    try {
-      const payload = {
-        text_id: Number(textId),
-        typing_speed: metrics.wpm,
-        accuracy: metrics.accuracy,
-        duration: metrics.duration,
-        total_chars: metrics.totalChars,
-        correct_chars: metrics.correctChars,
-        mistake_count: metrics.mistakeCount,
-      };
-
-      const record = await createRecord(payload);
-      navigate(`/result/${record.id}`);
-    } catch (error) {
-      console.error("결과 저장 실패:", error);
-      alert("결과 저장에 실패했습니다.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const t handlePracticeComplete = async () => {
+if (!text) return;
+if (!startTime || typedText.length === 0) return;
+if (hasSubmittedResult) return;
+setHasSubmittedResult(true);
+setResultError("");
+setAiExplanation(null);
+setSavedRecordId(null);
+const finalResult = {
+typing_speed: metrics.wpm,
+accuracy: metrics.accuracy,
+duration: metrics.duration,
+total_chars: metrics.totalChars,
+correct_chars: metrics.correctChars,
+mistake_count: metrics.mistakeCount,
+};
+setResultData(finalResult);
+setIsResultModalOpen(true);
+setIsSavingRecord(true);
+try {
+const payload = {
+text_id: Number(textId),
+typing_speed: finalResult.typing_speed,
+accuracy: finalResult.accuracy,
+duration: finalResult.duration,
+total_chars: finalResult.total_chars,
+correct_chars: finalResult.correct_chars,
+mistake_count: finalResult.mistake_count,
+};
+const record = await createRecord(payload);
+setSavedRecordId(record.id);
+setIsSavingRecord(false);
+setIsLoadingAI(true);
+const explanation = await explainRecord(record.id);
+setAiExplanation(explanation);
+setIsLoadingAI(false);
+} catch (error) {
+console.error("결과 저장 또는 AI 해설 실패:", error);
+setIsSavingRecord(false);
+setIsLoadingAI(false);
+setResultError("결과 저장 또는 AI 코드 해설을 불러오는 중 오류가 발생했습니다.");
+}
+};
 
   const handleRestart = () => {
     setTypedText("");
@@ -302,3 +317,11 @@ const PracticePage = () => {
 };
 
 export default PracticePage;
+const [isResultModalOpen, setIsResultModalOpen] = useState(false);
+const [resultData, setResultData] = useState(null);
+const [savedRecordId, setSavedRecordId] = useState(null);
+const [aiExplanation, setAiExplanation] = useState(null);
+const [isSavingRecord, setIsSavingRecord] = useState(false);
+const [isLoadingAI, setIsLoadingAI] = useState(false);
+const [resultError, setResultError] = useState("");
+const [hasSubmittedResult, setHasSubmittedResult] = useState(false)

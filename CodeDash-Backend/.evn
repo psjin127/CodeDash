@@ -1,0 +1,3 @@
+DB_PASSWORD=3618
+DB_URL=mysql+pymysql://root:3618@localhost/codedash_db
+GEMINI_API_KEY=
