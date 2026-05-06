@@ -19,7 +19,14 @@ const normalizeText = (value) => {
 const PracticePage = () => {
   const { textId } = useParams();
   const navigate = useNavigate();
-
+  const [isResultModalOpen, setIsResultModalOpen] = useState(false);
+const [resultData, setResultData] = useState(null);
+const [savedRecordId, setSavedRecordId] = useState(null);
+const [aiExplanation, setAiExplanation] = useState(null);
+const [isSavingRecord, setIsSavingRecord] = useState(false);
+const [isLoadingAI, setIsLoadingAI] = useState(false);
+const [resultError, setResultError] = useState("");
+const [hasSubmittedResult, setHasSubmittedResult] = useState
   const [text, setText] = useState(null);
   const [typedText, setTypedText] = useState("");
   const [startTime, setStartTime] = useState(null);
@@ -114,7 +121,7 @@ const PracticePage = () => {
     setTypedText(value);
   };
 
-  const t handlePracticeComplete = async () => {
+  const handlePracticeComplete = async () => {
 if (!text) return;
 if (!startTime || typedText.length === 0) return;
 if (hasSubmittedResult) return;
@@ -317,11 +324,3 @@ setResultError("결과 저장 또는 AI 코드 해설을 불러오는 중 오류
 };
 
 export default PracticePage;
-const [isResultModalOpen, setIsResultModalOpen] = useState(false);
-const [resultData, setResultData] = useState(null);
-const [savedRecordId, setSavedRecordId] = useState(null);
-const [aiExplanation, setAiExplanation] = useState(null);
-const [isSavingRecord, setIsSavingRecord] = useState(false);
-const [isLoadingAI, setIsLoadingAI] = useState(false);
-const [resultError, setResultError] = useState("");
-const [hasSubmittedResult, setHasSubmittedResult] = useState(false)
