@@ -20,7 +20,7 @@ const Header = () => {
               to="/"
               className="border-b-2 border-blue-600 pb-1 font-bold text-blue-700"
             >
-              대시보드
+              메인화면
             </Link>
             <Link
               to="/practice"
@@ -29,10 +29,10 @@ const Header = () => {
               연습 모드
             </Link>
             <button className="text-slate-600 transition-colors hover:text-blue-500">
-              포인트 숍
+              미니게임
             </button>
             <button className="text-slate-600 transition-colors hover:text-blue-500">
-              미니게임
+              포인트 상점
             </button>
           </div>
         </div>

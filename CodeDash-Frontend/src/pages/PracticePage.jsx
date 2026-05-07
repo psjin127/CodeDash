@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import MainLayout from "../layouts/MainLayout";
 import { getTextDetail } from "../api/practiceApi";
 import { createRecord } from "../api/recordApi";
@@ -13,24 +13,31 @@ import ResultModal from "../components/result/ResultModal";
 import { explainRecord } from "../api/aiApi";
 
 const normalizeText = (value) => {
-  return (value || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  return (value || "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .normalize("NFC");
+};
+
+const getTextLength = (value) => {
+  return Array.from(normalizeText(value)).length;
 };
 
 const PracticePage = () => {
   const { textId } = useParams();
-  const navigate = useNavigate();
-  const [isResultModalOpen, setIsResultModalOpen] = useState(false);
-const [resultData, setResultData] = useState(null);
-const [savedRecordId, setSavedRecordId] = useState(null);
-const [aiExplanation, setAiExplanation] = useState(null);
-const [isSavingRecord, setIsSavingRecord] = useState(false);
-const [isLoadingAI, setIsLoadingAI] = useState(false);
-const [resultError, setResultError] = useState("");
-const [hasSubmittedResult, setHasSubmittedResult] = useState
+
   const [text, setText] = useState(null);
   const [typedText, setTypedText] = useState("");
   const [startTime, setStartTime] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
+
+  const [isResultModalOpen, setIsResultModalOpen] = useState(false);
+  const [resultData, setResultData] = useState(null);
+  const [savedRecordId, setSavedRecordId] = useState(null);
+  const [aiExplanation, setAiExplanation] = useState(null);
+  const [isSavingRecord, setIsSavingRecord] = useState(false);
+  const [isLoadingAI, setIsLoadingAI] = useState(false);
+  const [resultError, setResultError] = useState("");
+  const [hasSubmittedResult, setHasSubmittedResult] = useState(false);
 
   useEffect(() => {
     const fetchText = async () => {
@@ -50,12 +57,21 @@ const [hasSubmittedResult, setHasSubmittedResult] = useState
     return normalizeText(text?.content || "");
   }, [text]);
 
-  const isTyping = typedText.length > 0;
-  const isCompleted = normalizedContent
-    ? typedText.length >= normalizedContent.length
-    : false;
+  const normalizedTypedText = useMemo(() => {
+    return normalizeText(typedText);
+  }, [typedText]);
 
-  // PracticePage에서만 스크롤 잠금
+  const typedLength = useMemo(() => {
+    return getTextLength(normalizedTypedText);
+  }, [normalizedTypedText]);
+
+  const targetLength = useMemo(() => {
+    return getTextLength(normalizedContent);
+  }, [normalizedContent]);
+
+  const isTyping = typedLength > 0;
+  const isCompleted = targetLength > 0 && typedLength >= targetLength;
+
   useEffect(() => {
     const shouldLock = isTyping && !isCompleted;
 
@@ -79,7 +95,9 @@ const [hasSubmittedResult, setHasSubmittedResult] = useState
       document.body.style.width = "";
       document.body.style.overflow = "";
 
-      window.scrollTo(0, storedY);
+      if (document.body.dataset.scrollY) {
+        window.scrollTo(0, storedY);
+      }
     }
 
     return () => {
@@ -101,82 +119,126 @@ const [hasSubmittedResult, setHasSubmittedResult] = useState
   const metrics = useMemo(() => {
     return calculateTypingMetrics({
       originalText: normalizedContent,
-      typedText,
+      typedText: normalizedTypedText,
       startTime,
     });
-  }, [normalizedContent, typedText, startTime]);
+  }, [normalizedContent, normalizedTypedText, startTime]);
 
   const totalLines = useMemo(() => {
-    return normalizedContent.split("\n").length;
+    return normalizedContent ? normalizedContent.split("\n").length : 0;
   }, [normalizedContent]);
 
   const completedLines = useMemo(() => {
-    return Math.max(0, typedText.split("\n").length - 1);
-  }, [typedText]);
+    if (!normalizedTypedText) return 0;
+    return Math.max(0, normalizedTypedText.split("\n").length - 1);
+  }, [normalizedTypedText]);
 
-  const handleTypingChange = (value) => {
-    if (!startTime && value.length > 0) {
-      setStartTime(Date.now());
-    }
-    setTypedText(value);
-  };
-
-  const handlePracticeComplete = async () => {
-if (!text) return;
-if (!startTime || typedText.length === 0) return;
-if (hasSubmittedResult) return;
-setHasSubmittedResult(true);
-setResultError("");
-setAiExplanation(null);
-setSavedRecordId(null);
-const finalResult = {
-typing_speed: metrics.wpm,
-accuracy: metrics.accuracy,
-duration: metrics.duration,
-total_chars: metrics.totalChars,
-correct_chars: metrics.correctChars,
-mistake_count: metrics.mistakeCount,
-};
-setResultData(finalResult);
-setIsResultModalOpen(true);
-setIsSavingRecord(true);
-try {
-const payload = {
-text_id: Number(textId),
-typing_speed: finalResult.typing_speed,
-accuracy: finalResult.accuracy,
-duration: finalResult.duration,
-total_chars: finalResult.total_chars,
-correct_chars: finalResult.correct_chars,
-mistake_count: finalResult.mistake_count,
-};
-const record = await createRecord(payload);
-setSavedRecordId(record.id);
-setIsSavingRecord(false);
-setIsLoadingAI(true);
-const explanation = await explainRecord(record.id);
-setAiExplanation(explanation);
-setIsLoadingAI(false);
-} catch (error) {
-console.error("결과 저장 또는 AI 해설 실패:", error);
-setIsSavingRecord(false);
-setIsLoadingAI(false);
-setResultError("결과 저장 또는 AI 코드 해설을 불러오는 중 오류가 발생했습니다.");
-}
-};
-
-  const handleRestart = () => {
-    setTypedText("");
-    setStartTime(null);
-
+  const resetBodyScroll = () => {
     const storedY = Number(document.body.dataset.scrollY || "0");
+
     document.body.style.position = "";
     document.body.style.top = "";
     document.body.style.left = "";
     document.body.style.right = "";
     document.body.style.width = "";
     document.body.style.overflow = "";
-    window.scrollTo(0, storedY);
+
+    if (document.body.dataset.scrollY) {
+      window.scrollTo(0, storedY);
+    }
+
+    delete document.body.dataset.scrollY;
+  };
+
+  const handleTypingChange = (value) => {
+    const nextValue = normalizeText(value);
+
+    if (!startTime && getTextLength(nextValue) > 0) {
+      setStartTime(Date.now());
+    }
+
+    setTypedText(nextValue);
+  };
+
+  const handlePracticeComplete = async () => {
+    if (!text) return;
+    if (!startTime || typedLength === 0) return;
+    if (hasSubmittedResult) return;
+
+    setHasSubmittedResult(true);
+    setResultError("");
+    setAiExplanation(null);
+    setSavedRecordId(null);
+
+    const finalResult = {
+      typing_speed: metrics.wpm,
+      accuracy: metrics.accuracy,
+      duration: metrics.duration,
+      total_chars: metrics.totalChars,
+      correct_chars: metrics.correctChars,
+      mistake_count: metrics.mistakeCount,
+    };
+
+    setResultData(finalResult);
+    setIsResultModalOpen(true);
+    setIsSavingRecord(true);
+    setIsLoadingAI(false);
+
+    try {
+      const payload = {
+        text_id: Number(textId),
+        typing_speed: finalResult.typing_speed,
+        accuracy: finalResult.accuracy,
+        duration: finalResult.duration,
+        total_chars: finalResult.total_chars,
+        correct_chars: finalResult.correct_chars,
+        mistake_count: finalResult.mistake_count,
+      };
+
+      const record = await createRecord(payload);
+
+      setSavedRecordId(record.id);
+      setIsSavingRecord(false);
+      setIsLoadingAI(true);
+
+      const explanation = await explainRecord(record.id);
+
+      setAiExplanation(explanation);
+      setIsLoadingAI(false);
+    } catch (error) {
+      console.error("결과 저장 또는 AI 해설 실패:", error);
+      setIsSavingRecord(false);
+      setIsLoadingAI(false);
+      setResultError(
+        "결과 저장 또는 AI 코드 해설을 불러오는 중 오류가 발생했습니다."
+      );
+    }
+  };
+
+  useEffect(() => {
+    if (isCompleted && !hasSubmittedResult) {
+      handlePracticeComplete();
+    }
+  }, [isCompleted, hasSubmittedResult]);
+
+  const handleRestart = () => {
+    setTypedText("");
+    setStartTime(null);
+
+    setIsResultModalOpen(false);
+    setResultData(null);
+    setSavedRecordId(null);
+    setAiExplanation(null);
+    setIsSavingRecord(false);
+    setIsLoadingAI(false);
+    setResultError("");
+    setHasSubmittedResult(false);
+
+    resetBodyScroll();
+  };
+
+  const handleCloseResultModal = () => {
+    setIsResultModalOpen(false);
   };
 
   if (!text) {
@@ -192,7 +254,6 @@ setResultError("결과 저장 또는 AI 코드 해설을 불러오는 중 오류
   return (
     <MainLayout>
       <div className="mx-auto max-w-[1400px] pt-24">
-        {/* 상단 헤더 */}
         <section className="mb-6">
           <div className="mb-4 flex items-start justify-between gap-4">
             <div className="min-w-0">
@@ -216,7 +277,6 @@ setResultError("결과 저장 또는 AI 코드 해설을 불러오는 중 오류
             </div>
           </div>
 
-          {/* 얇고 긴 프로그래스 바 */}
           <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
             <div className="mb-2 flex items-center justify-between text-sm">
               <div className="flex items-center gap-3">
@@ -240,12 +300,11 @@ setResultError("결과 저장 또는 AI 코드 해설을 불러오는 중 오류
           </div>
         </section>
 
-        {/* 메인 영역 */}
         <section className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_220px]">
           <div className="min-w-0">
             <TypingPracticePanel
               text={normalizedContent}
-              typedText={typedText}
+              typedText={normalizedTypedText}
               onChange={handleTypingChange}
               title={text.title}
             />
@@ -258,7 +317,6 @@ setResultError("결과 저장 또는 AI 코드 해설을 불러오는 중 오류
           </aside>
         </section>
 
-        {/* 하단 보조 정보 */}
         <section className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2">
           <div className="rounded-3xl border border-blue-100 bg-blue-50/60 p-8">
             <h3 className="mb-4 flex items-center gap-2 text-lg font-bold text-blue-700">
@@ -302,23 +360,39 @@ setResultError("결과 저장 또는 AI 코드 해설을 불러오는 중 오류
                   <div className="min-w-0">
                     <h4 className="font-bold text-slate-900">현재 상태</h4>
                     <p className="text-sm text-slate-600">
-                      정확 입력 {metrics.correctChars}자 / 오타 {metrics.mistakeCount}자
+                      정확 입력 {metrics.correctChars}자 / 오타{" "}
+                      {metrics.mistakeCount}자
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      입력을 끝까지 완료하면 결과가 자동으로 저장됩니다.
                     </p>
                   </div>
                 </div>
 
                 <Button
                   className="w-full rounded-xl px-5 py-3 text-sm sm:w-auto"
-                  onClick={handleSubmit}
-                  disabled={submitting}
+                  onClick={handlePracticeComplete}
+                  disabled={isSavingRecord || hasSubmittedResult}
                 >
-                  {submitting ? "저장 중..." : "결과 저장"}
+                  {isSavingRecord ? "저장 중..." : "결과 저장"}
                 </Button>
               </div>
             </div>
           </div>
         </section>
       </div>
+
+      <ResultModal
+        isOpen={isResultModalOpen}
+        onClose={handleCloseResultModal}
+        onRetry={handleRestart}
+        resultData={resultData}
+        savedRecordId={savedRecordId}
+        aiExplanation={aiExplanation}
+        isSavingRecord={isSavingRecord}
+        isLoadingAI={isLoadingAI}
+        error={resultError}
+      />
     </MainLayout>
   );
 };
