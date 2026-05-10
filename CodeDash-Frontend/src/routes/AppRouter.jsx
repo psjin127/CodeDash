@@ -7,6 +7,7 @@ import PracticeListPage from "../pages/PracticeListPage";
 import PracticePage from "../pages/PracticePage";
 import ResultPage from "../pages/ResultPage";
 import MyPage from "../pages/MyPage";
+import BattlePage from "../pages/BattlePage";
 
 const AppRouter = () => {
   return (
@@ -17,6 +18,7 @@ const AppRouter = () => {
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/practice" element={<PracticeListPage />} />
         <Route path="/mypage" element={<MyPage />} />
+        <Route path="/battle" element={<BattlePage />} />
         <Route
           path="/practice/:textId"
           element={
