@@ -158,6 +158,8 @@ const getTopPercent = (totalRecords, avgAccuracy) => {
 export default function MyPage() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  // 사이드바 탭 — "profile" (기본, 기존 4섹션) | "game-mode" (배틀 섹션)
+  const [activeTab, setActiveTab] = useState("profile");
 
   const [records, setRecords] = useState([]);
   const [stats, setStats] = useState(null);
@@ -362,7 +364,15 @@ export default function MyPage() {
             📄 연습 허브
           </button>
 
-          <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-slate-500 hover:bg-white hover:shadow">
+          <button
+            type="button"
+            onClick={() => setActiveTab("game-mode")}
+            className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 transition ${
+              activeTab === "game-mode"
+                ? "bg-white font-bold text-blue-600 shadow"
+                : "text-slate-500 hover:bg-white hover:shadow"
+            }`}
+          >
             🎮 게임 모드
           </button>
 
@@ -370,7 +380,15 @@ export default function MyPage() {
             📦 인벤토리
           </button>
 
-          <button className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 font-bold text-blue-600 shadow">
+          <button
+            type="button"
+            onClick={() => setActiveTab("profile")}
+            className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 transition ${
+              activeTab === "profile"
+                ? "bg-white font-bold text-blue-600 shadow"
+                : "text-slate-500 hover:bg-white hover:shadow"
+            }`}
+          >
             👤 프로필
           </button>
         </nav>
@@ -399,18 +417,22 @@ export default function MyPage() {
 
       <main className="flex-1 p-6 md:ml-[260px] md:p-10">
         <div className="mb-8 flex items-center justify-between">
-          <h2 className="text-3xl font-extrabold">내 통계</h2>
+          <h2 className="text-3xl font-extrabold">
+            {activeTab === "game-mode" ? "게임 모드 기록" : "내 통계"}
+          </h2>
 
           <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-500 font-black text-white">
             {nickname.slice(0, 1).toUpperCase()}
           </div>
         </div>
 
-        {recordsError && (
-          <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-600">
-            {recordsError}
-          </div>
-        )}
+        {activeTab === "profile" && (
+          <>
+            {recordsError && (
+              <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-600">
+                {recordsError}
+              </div>
+            )}
 
         <section className="mb-8 grid gap-6 lg:grid-cols-12">
           <div className="rounded-3xl bg-white p-8 shadow-sm lg:col-span-8">
@@ -733,9 +755,11 @@ export default function MyPage() {
             </div>
           </div>
         </section>
+          </>
+        )}
 
-        {/* 단계 5-4: 배틀 게임 기록 (통계 + 랭킹 위치 + 최근 도전) */}
-        <BattleSection />
+        {/* 게임 모드 탭 활성 시 — 배틀 게임 기록 섹션 */}
+        {activeTab === "game-mode" && <BattleSection />}
       </main>
     </div>
   );
