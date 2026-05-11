@@ -22,6 +22,7 @@ class User(Base):
     created_at = Column(DateTime, server_default=func.now())
 
     records = relationship("Record", back_populates="user", cascade="all, delete-orphan")
+    battle_rankings = relationship("BattleRanking", back_populates="user", cascade="all, delete-orphan")
 
 
 class PracticeText(Base):
@@ -72,3 +73,39 @@ class AIExplanation(Base):
     feedback = Column(Text, nullable=True)
 
     created_at = Column(DateTime, server_default=func.now())
+
+
+class BattleRanking(Base):
+    """랭킹 모드 도전 결과 1건 (단계 5-3)
+    매 도전마다 새 row 삽입 → 정렬 시 botsKilled desc → peakWpm desc
+    한 사용자가 여러 번 도전하면 모두 저장되고 TOP 10 정렬에서 자동으로 최고만 노출됨
+    user_id ON DELETE CASCADE: 회원 탈퇴 시 그 사람 랭킹 모두 삭제
+    """
+    __tablename__ = "battle_rankings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    # 등록 시 사용자가 입력한 닉네임 (User.nickname과 별개 — 닉네임 변경해도 과거 기록 유지)
+    # 프론트엔드에서 1~6자 한글/영문/숫자 검증 (백엔드는 단순 길이 제한)
+    nickname = Column(String(20), nullable=False)
+
+    # 도전 메타
+    language = Column(String(20), index=True, nullable=False)   # 'C' | 'Python' | 'Java'
+
+    # 통계 (랭킹 정렬 기준)
+    bots_killed = Column(Integer, nullable=False, default=0)
+    peak_combo = Column(Integer, nullable=False, default=0)
+    peak_wpm = Column(Integer, nullable=False, default=0)
+    total_keystrokes = Column(Integer, nullable=False, default=0)
+    accuracy = Column(Float, nullable=False, default=0)
+    duration = Column(Integer, nullable=False, default=0)       # 초 단위
+
+    created_at = Column(DateTime, server_default=func.now())
+
+    user = relationship("User", back_populates="battle_rankings")

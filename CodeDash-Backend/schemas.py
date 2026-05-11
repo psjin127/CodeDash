@@ -154,3 +154,39 @@ class AIPracticeTextSummary(BaseModel):
     created_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# -------------------------
+# Battle Ranking (단계 5-3)
+# -------------------------
+
+class BattleRankingCreate(BaseModel):
+    """랭킹 등록 요청 (POST /battle/rankings) — JWT 인증 필요
+    user_id는 토큰에서 추출하므로 요청 바디에 포함 X
+    닉네임: 프론트엔드에서 정규식 검증 (1~6자, 한글/영문/숫자)
+    """
+    nickname: str
+    language: str
+
+    bots_killed: int = 0
+    peak_combo: int = 0
+    peak_wpm: int = 0
+    total_keystrokes: int = 0
+    accuracy: float = 0
+    duration: int = 0
+
+
+class BattleRankingResponse(BaseModel):
+    """랭킹 조회 응답 (GET /battle/rankings) — TOP N 리스트 항목"""
+    id: int
+    nickname: str
+    language: str
+    bots_killed: int
+    peak_combo: int
+    peak_wpm: int
+    total_keystrokes: int
+    accuracy: float
+    duration: int
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

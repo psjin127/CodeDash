@@ -653,3 +653,56 @@ def get_my_ai_practices(
 
     texts = query.all()
     return texts
+
+
+# -------------------------
+# Battle Ranking (단계 5-3)
+# -------------------------
+@app.post("/battle/rankings", response_model=schemas.BattleRankingResponse, tags=["Battle"])
+def create_battle_ranking(
+    ranking: schemas.BattleRankingCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """랭킹 모드 도전 결과 1건 저장 — JWT 인증 필요
+    매 도전마다 새 row 삽입 (사용자별 최고만 유지하지 않음 — TOP N 정렬로 자동 노출)
+    """
+    db_ranking = models.BattleRanking(
+        user_id=current_user.id,
+        nickname=ranking.nickname,
+        language=ranking.language,
+        bots_killed=ranking.bots_killed,
+        peak_combo=ranking.peak_combo,
+        peak_wpm=ranking.peak_wpm,
+        total_keystrokes=ranking.total_keystrokes,
+        accuracy=ranking.accuracy,
+        duration=ranking.duration,
+    )
+    db.add(db_ranking)
+    db.commit()
+    db.refresh(db_ranking)
+    return db_ranking
+
+
+@app.get("/battle/rankings", response_model=list[schemas.BattleRankingResponse], tags=["Battle"])
+def get_battle_rankings(
+    language: str | None = Query(None, description="언어 필터 (예: C, Python, Java). 미지정 시 전체 통합."),
+    limit: int = Query(10, ge=1, le=100, description="조회 개수 (기본 10, 최대 100)"),
+    db: Session = Depends(get_db),
+):
+    """랭킹 TOP N 조회 — 인증 불필요 (공개 등수표)
+    정렬: bots_killed desc → peak_wpm desc (동률 시)
+    """
+    query = db.query(models.BattleRanking)
+    if language:
+        query = query.filter(models.BattleRanking.language == language)
+    rankings = (
+        query
+        .order_by(
+            models.BattleRanking.bots_killed.desc(),
+            models.BattleRanking.peak_wpm.desc(),
+        )
+        .limit(limit)
+        .all()
+    )
+    return rankings
