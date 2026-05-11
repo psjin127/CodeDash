@@ -3,6 +3,7 @@
 // 게임 규칙 안내 + 언어 선택 후 도전 시작
 
 import { useState } from "react";
+import RankingsModal from "./RankingsModal";
 
 const LANGUAGES = [
   { key: "C",      icon: "🔵", name: "C 언어", sub: "시스템 / 입문" },
@@ -19,8 +20,10 @@ const RULES = [
 
 const RankingLobbyScreen = ({ onBack, onStart }) => {
   const [selectedLanguage, setSelectedLanguage] = useState(null);
+  const [showRankings, setShowRankings] = useState(false);
 
   const canStart = selectedLanguage !== null;
+  const canPreview = selectedLanguage !== null;
 
   return (
     <div className="min-h-screen bg-slate-50 px-6 pb-12 pt-28 text-slate-900">
@@ -93,7 +96,7 @@ const RankingLobbyScreen = ({ onBack, onStart }) => {
           </div>
         </div>
 
-        {/* 시작 버튼 */}
+        {/* 시작 버튼 (amber 메인 CTA) */}
         <button
           type="button"
           onClick={() => onStart(selectedLanguage)}
@@ -102,7 +105,24 @@ const RankingLobbyScreen = ({ onBack, onStart }) => {
         >
           ⚔️ 도전 시작 →
         </button>
+
+        {/* 랭킹 확인 (outline blue 보조 액션) */}
+        <button
+          type="button"
+          onClick={() => setShowRankings(true)}
+          disabled={!canPreview}
+          className="mt-3 w-full rounded-2xl border-2 border-blue-600 bg-white px-5 py-3 text-sm font-bold text-blue-600 transition-all hover:bg-blue-50 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white disabled:hover:shadow-none"
+        >
+          🏆 랭킹 확인
+        </button>
       </div>
+
+      {/* 등수표 미리보기 모달 — 같은 화면 오버레이 (페이지 이동 X) */}
+      <RankingsModal
+        isOpen={showRankings}
+        onClose={() => setShowRankings(false)}
+        language={selectedLanguage}
+      />
     </div>
   );
 };
