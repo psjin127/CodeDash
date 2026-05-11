@@ -23,6 +23,9 @@ export const DEBUFF_GAUGE_PER_COMBO = 2.5;
 export const HEAL_INTERVAL = 25;   // N글자 정타마다
 export const HEAL_AMOUNT = 10;     // 회복량
 
+// 랭킹 모드 — 봇 처치 시 다음 봇으로 넘어갈 때 사람 HP 회복량 (단, INITIAL_HP 초과 X)
+export const RANKING_BOT_KILL_HEAL = 20;
+
 // 디버프 4종
 export const DEBUFFS = {
   FOG:    { id: "FOG",    name: "안개", icon: "🌫️", duration: 3000, hotkey: "F1", color: "#94a3b8" },

@@ -91,13 +91,15 @@ const applyEndIfNeeded = (state, lastActorSide) => {
 };
 
 // player/bot 공통 초기 state
-const createInitialPlayer = () => ({
-  hp: INITIAL_HP,
+// initialHp: 기본 INITIAL_HP. 랭킹 모드에서 사람은 직전 봇 처치 후 잔여 HP를 이어받음.
+// initialCombo: 기본 0. 랭킹 모드에서 사람은 직전 봇과의 콤보를 이어받음.
+const createInitialPlayer = (initialHp = INITIAL_HP, initialCombo = 0) => ({
+  hp: initialHp,
   cursor: 0,
   correctCount: 0,
   totalKeys: 0,
-  combo: 0,
-  maxCombo: 0,
+  combo: initialCombo,
+  maxCombo: initialCombo,
   debuffGauge: 0,         // 0~100, 정타 시 +2.5 / 오타 시 -33
   activeDebuff: null,     // 'SHIELD' | null — 자기 자신에게 활성 중인 디버프 (현재 SHIELD만)
   debuffEndsAt: 0,        // SHIELD 종료 시점 (Date.now() 기준 ms)
@@ -108,8 +110,9 @@ const createInitialPlayer = () => ({
   finishedCode: false,
 });
 
-const createInitialGame = () => ({
-  you: createInitialPlayer(),
+// 봇은 항상 INITIAL_HP 만피·콤보 0, 사람만 직전 잔여 HP·콤보 인계 (랭킹 모드)
+const createInitialGame = (initialYouHp = INITIAL_HP, initialYouCombo = 0) => ({
+  you: createInitialPlayer(initialYouHp, initialYouCombo),
   bot: createInitialPlayer(),
   finished: false,
   finishedBy: null, // 'you' | 'bot' | null (HP 0으로 끝났을 때 null)
@@ -124,6 +127,7 @@ const buildStats = (game) => ({
     hp: game.you.hp,
     correctCount: game.you.correctCount,
     totalKeys: game.you.totalKeys,
+    combo: game.you.combo,           // 랭킹 모드: 다음 봇으로 콤보 이어가기
     maxCombo: game.you.maxCombo,
     debuffsUsed: game.you.debuffsUsed,
   },
@@ -131,6 +135,7 @@ const buildStats = (game) => ({
     hp: game.bot.hp,
     correctCount: game.bot.correctCount,
     totalKeys: game.bot.totalKeys,
+    combo: game.bot.combo,
     maxCombo: game.bot.maxCombo,
     debuffsUsed: game.bot.debuffsUsed,
   },
@@ -143,8 +148,11 @@ const BattleScreen = ({
   botName,
   difficulty, // 'EASY' | 'NORMAL' | 'HARD'
   onComplete,
+  initialYouHp = INITIAL_HP, // 랭킹 모드에서 직전 봇 처치 후 잔여 HP 이어받기 (기본 100)
+  initialYouCombo = 0, // 랭킹 모드에서 직전 봇과의 콤보 유지 (기본 0)
+  customBotStats, // 랭킹 모드 전용 — 있으면 BOT_DIFFICULTIES[difficulty] 대신 사용 (Bot Lv.N 동적 stats)
 }) => {
-  const [game, setGame] = useState(createInitialGame);
+  const [game, setGame] = useState(() => createInitialGame(initialYouHp, initialYouCombo));
 
   // onComplete를 ref로 보관 — 부모가 useCallback 안 써도 useEffect 무한 실행 방지
   const onCompleteRef = useRef(onComplete);
@@ -345,7 +353,7 @@ const BattleScreen = ({
   // ===== 봇 AI (setTimeout 체인) =====
   useEffect(() => {
     if (game.finished) return;
-    const diff = BOT_DIFFICULTIES[difficulty];
+    const diff = customBotStats || BOT_DIFFICULTIES[difficulty];
     const baseInterval = wpmToInterval((diff.wpmMin + diff.wpmMax) / 2);
     let timerId;
 
@@ -421,7 +429,7 @@ const BattleScreen = ({
 
     timerId = setTimeout(tick, baseInterval);
     return () => clearTimeout(timerId);
-  }, [game.finished, difficulty, code]);
+  }, [game.finished, difficulty, customBotStats, code]);
 
   // ===== 디버프 자동 발동 (게이지 100% & 활성 디버프 없음) =====
   // 사람·봇 양쪽 동시 체크. applyDebuff → setGame → debuffGauge=0 → 조건 false → 무한 루프 X
@@ -435,7 +443,7 @@ const BattleScreen = ({
       const opp = side === "you" ? "bot" : "you";
 
       if (side === "bot") {
-        const d = BOT_DIFFICULTIES[difficulty];
+        const d = customBotStats || BOT_DIFFICULTIES[difficulty];
         if (Math.random() >= d.debuffUseRate) continue; // 확률 거부
         const id =
           d.debuffStrategy === "smart"
@@ -461,6 +469,7 @@ const BattleScreen = ({
     game.bot.totalKeys,
     game.finished,
     difficulty,
+    customBotStats,
   ]);
 
   // ===== unmount 시 디버프 자동 해제 타이머 일괄 정리 =====

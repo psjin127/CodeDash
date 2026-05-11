@@ -9,8 +9,17 @@ import RankingLobbyScreen from "../components/battle/RankingLobbyScreen";
 import VsIntroScreen from "../components/battle/VsIntroScreen";
 import BattleScreen from "../components/battle/BattleScreen";
 import ResultScreen from "../components/battle/ResultScreen";
-import { BOT_DIFFICULTIES } from "../components/battle/data/battleConstants";
+import BotDownNotice from "../components/battle/BotDownNotice";
+import {
+  BOT_DIFFICULTIES,
+  INITIAL_HP,
+  RANKING_BOT_KILL_HEAL,
+} from "../components/battle/data/battleConstants";
 import { BATTLE_CODES } from "../components/battle/data/battleCodes";
+import {
+  getRankingBotStats,
+  pickNextRankingCode,
+} from "../components/battle/battleHelpers";
 
 // 플레이어 이름 — 추후 로그인 사용자 컨텍스트로 대체 예정 (JWT 인증)
 const PLAYER_NAME = "CodeMaster";
@@ -30,6 +39,15 @@ const BattlePage = () => {
   const [finishedBy, setFinishedBy] = useState(null);          // 'you' | 'bot' | null (코드 완성으로 끝난 쪽)
   const [battleStats, setBattleStats] = useState(null);        // { elapsedSec, you: {...}, bot: {...} }
 
+  // ===== 랭킹 모드 세션 (한 세션 = 사람 HP 0이 될 때까지 봇 연속 처치) =====
+  // null = 랭킹 세션 비활성. 객체 = 진행 중.
+  //   { botsKilled, currentBotIdx, peakCombo, peakWpm, totalKeystrokes, totalCorrect,
+  //     sessionStart, usedCodeIds, currentCode, currentYouHp, battleKey }
+  const [rankingSession, setRankingSession] = useState(null);
+
+  // rank-bot-down 화면 표시용 알림 객체 — { id, botIdx } | null
+  const [botDownNotice, setBotDownNotice] = useState(null);
+
   // 모드 선택 → 다음 화면
   const handleSelectMode = (selectedMode) => {
     setMode(selectedMode);
@@ -48,9 +66,30 @@ const BattlePage = () => {
     setScreen("vs-intro");
   };
 
-  // 랭킹 로비 → VS 인트로
+  // 랭킹 로비 → 첫 봇 + 첫 코드 결정 → VS 인트로
   const handleRankingStart = (selectedLanguage) => {
     setLanguage(selectedLanguage);
+    const firstBotIdx = 1;
+    const { code } = pickNextRankingCode(
+      selectedLanguage,
+      [],
+      firstBotIdx,
+      BATTLE_CODES,
+    );
+    setRankingSession({
+      botsKilled: 0,
+      currentBotIdx: firstBotIdx,
+      peakCombo: 0,
+      peakWpm: 0,
+      totalKeystrokes: 0,
+      totalCorrect: 0,
+      sessionStart: Date.now(),
+      usedCodeIds: [code.id],
+      currentCode: code,
+      currentYouHp: INITIAL_HP,
+      currentYouCombo: 0,
+      battleKey: 0,
+    });
     setScreen("vs-intro");
   };
 
@@ -59,17 +98,89 @@ const BattlePage = () => {
     setScreen("battle");
   };
 
-  // 배틀 종료 → 결과 화면 (단계 4)
+  // 배틀 종료 → 모드별 분기
   // stats: { elapsedSec, you: { hp, correctCount, totalKeys, maxCombo, debuffsUsed }, bot: {...} }
   const handleBattleComplete = (result, fBy, stats) => {
+    if (mode === "RANKING" && rankingSession) {
+      // 누적 통계 갱신 (이번 봇과의 한 판 stats를 세션 누계에 합산)
+      const youWpm =
+        stats.elapsedSec >= 3
+          ? Math.round((stats.you.correctCount / 5) / (stats.elapsedSec / 60))
+          : 0;
+      const updatedSession = {
+        ...rankingSession,
+        peakCombo: Math.max(rankingSession.peakCombo, stats.you.maxCombo),
+        peakWpm: Math.max(rankingSession.peakWpm, youWpm),
+        totalKeystrokes: rankingSession.totalKeystrokes + stats.you.totalKeys,
+        totalCorrect: rankingSession.totalCorrect + stats.you.correctCount,
+        currentYouHp: stats.you.hp,
+      };
+
+      if (stats.you.hp <= 0) {
+        // 사람 사망 → 세션 종료 (5-2에서 ranking-result 화면으로 업그레이드 예정)
+        console.log("[랭킹 세션 종료]", updatedSession);
+        setRankingSession(updatedSession);
+        setBattleResult(result);
+        setFinishedBy(fBy);
+        setBattleStats(stats);
+        setScreen("result"); // 임시 — 단계 5-2에서 setScreen("ranking-result")로 교체
+      } else {
+        // 사람 생존 → 봇 처치로 간주 → 다음 봇 준비 + BotDown 알림
+        const nextBotIdx = rankingSession.currentBotIdx + 1;
+        // 봇 처치 보너스: HP +RANKING_BOT_KILL_HEAL (MAX 100 cap), 콤보 그대로 유지
+        const nextYouHp = Math.min(
+          INITIAL_HP,
+          stats.you.hp + RANKING_BOT_KILL_HEAL,
+        );
+        const nextYouCombo = stats.you.combo;
+        const { code, resetUsed } = pickNextRankingCode(
+          language,
+          rankingSession.usedCodeIds,
+          nextBotIdx,
+          BATTLE_CODES,
+        );
+        setRankingSession({
+          ...updatedSession,
+          botsKilled: rankingSession.botsKilled + 1,
+          currentBotIdx: nextBotIdx,
+          usedCodeIds: resetUsed
+            ? [code.id]
+            : [...rankingSession.usedCodeIds, code.id],
+          currentCode: code,
+          currentYouHp: nextYouHp,       // updatedSession.currentYouHp(=stats.you.hp) 덮어씀
+          currentYouCombo: nextYouCombo,
+          battleKey: rankingSession.battleKey + 1,
+        });
+        // "BOT N DOWN!" — 방금 쓰러진 봇 번호 (= 직전 currentBotIdx)
+        setBotDownNotice({
+          id: Date.now(),
+          botIdx: rankingSession.currentBotIdx,
+        });
+        setScreen("rank-bot-down");
+      }
+      return;
+    }
+
+    // NORMAL 모드 (기존 로직 그대로)
     setBattleResult(result);
     setFinishedBy(fBy);
     setBattleStats(stats);
     setScreen("result");
   };
 
+  // BotDownNotice 1.2초 끝나면 → 다음 봇 화면으로 전환 (BattleScreen은 battleKey++로 remount)
+  const handleBotDownDone = () => {
+    setBotDownNotice(null);
+    setScreen("battle");
+  };
+
   // 같은 코드/난이도로 재도전 (vs-intro부터 다시) — BattleScreen이 unmount/mount되며 게임 state 자동 초기화
+  // RANKING 모드는 직전 세션의 currentYouHp=0이 남아있어 무한 사망 루프 → 세션 처음부터 다시 시작
   const handleRetry = () => {
+    if (mode === "RANKING" && language) {
+      handleRankingStart(language);
+      return;
+    }
     setBattleResult(null);
     setFinishedBy(null);
     setBattleStats(null);
@@ -85,6 +196,8 @@ const BattlePage = () => {
     setBattleResult(null);
     setFinishedBy(null);
     setBattleStats(null);
+    setRankingSession(null);
+    setBotDownNotice(null);
     setScreen("mode-select");
   };
 
@@ -112,10 +225,13 @@ const BattlePage = () => {
   }
 
   if (screen === "vs-intro") {
-    // 봇 이름: 일반 모드는 선택한 difficulty 기반, 랭킹 모드는 일단 EasyBot 고정 (단계 5에서 동적 변경)
-    const botName = difficulty
-      ? BOT_DIFFICULTIES[difficulty].botName
-      : BOT_DIFFICULTIES.EASY.botName;
+    // 봇 이름: NORMAL은 difficulty 기반, RANKING은 현재 봇 Lv.N
+    const botName =
+      mode === "RANKING" && rankingSession
+        ? `Bot Lv.${rankingSession.currentBotIdx}`
+        : difficulty
+        ? BOT_DIFFICULTIES[difficulty].botName
+        : BOT_DIFFICULTIES.EASY.botName;
     return (
       <VsIntroScreen
         playerName={PLAYER_NAME}
@@ -126,7 +242,26 @@ const BattlePage = () => {
   }
 
   if (screen === "battle") {
-    // 랭킹 모드는 difficulty/selectedCodeId 미정 → 일단 EASY + 첫 코드 (단계 5에서 동적 변경)
+    // RANKING: 동적 봇 stats + 누적 사람 HP + remount용 key
+    if (mode === "RANKING" && rankingSession) {
+      const botStats = getRankingBotStats(rankingSession.currentBotIdx);
+      const code = rankingSession.currentCode;
+      return (
+        <BattleScreen
+          key={rankingSession.battleKey}
+          code={code.content}
+          codeMeta={{ title: code.title, language: code.language }}
+          playerName={PLAYER_NAME}
+          botName={botStats.botName}
+          difficulty="EASY" // customBotStats가 우선이라 무시됨
+          customBotStats={botStats}
+          initialYouHp={rankingSession.currentYouHp}
+          initialYouCombo={rankingSession.currentYouCombo}
+          onComplete={handleBattleComplete}
+        />
+      );
+    }
+    // NORMAL (기존 로직)
     const codeData =
       BATTLE_CODES.find((c) => c.id === selectedCodeId) || BATTLE_CODES[0];
     const safeDifficulty = difficulty || "EASY";
@@ -139,6 +274,15 @@ const BattlePage = () => {
         difficulty={safeDifficulty}
         onComplete={handleBattleComplete}
       />
+    );
+  }
+
+  if (screen === "rank-bot-down") {
+    // 검은 배경 + BotDownNotice 1.2초 → onDone에서 setScreen("battle") 자동 전환
+    return (
+      <div className="min-h-screen" style={{ background: "#0a0e1a" }}>
+        <BotDownNotice notice={botDownNotice} onDone={handleBotDownDone} />
+      </div>
     );
   }
 
