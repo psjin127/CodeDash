@@ -47,3 +47,15 @@ export const chooseSmartDebuff = (meHp, opponentHp) => {
   const pool = ["FOG", "FREEZE", "SHIELD"];
   return pool[Math.floor(Math.random() * pool.length)];
 };
+
+// 정확도(%) 계산 — 원본 demo.html 2718~2720줄
+export const calculateAccuracy = (correctCount, totalKeys) =>
+  totalKeys > 0 ? Math.round((correctCount / totalKeys) * 100) : 0;
+
+// 게임 시간 포맷 — "X초" 또는 "X분 Y초" (원본 demo.html ranking-duration 형식 참고)
+export const formatBattleDuration = (sec) => {
+  if (sec < 60) return `${sec}초`;
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}분 ${s}초`;
+};

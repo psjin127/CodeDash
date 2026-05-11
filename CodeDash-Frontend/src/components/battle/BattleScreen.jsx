@@ -117,6 +117,25 @@ const createInitialGame = () => ({
   elapsedSec: 0,
 });
 
+// 종료 시 부모에게 넘길 통계 (단계 4 결과 화면에서 사용)
+const buildStats = (game) => ({
+  elapsedSec: game.elapsedSec,
+  you: {
+    hp: game.you.hp,
+    correctCount: game.you.correctCount,
+    totalKeys: game.you.totalKeys,
+    maxCombo: game.you.maxCombo,
+    debuffsUsed: game.you.debuffsUsed,
+  },
+  bot: {
+    hp: game.bot.hp,
+    correctCount: game.bot.correctCount,
+    totalKeys: game.bot.totalKeys,
+    maxCombo: game.bot.maxCombo,
+    debuffsUsed: game.bot.debuffsUsed,
+  },
+});
+
 const BattleScreen = ({
   code,
   codeMeta, // { title, language }
@@ -452,11 +471,11 @@ const BattleScreen = ({
     };
   }, []);
 
-  // ===== 종료 → 800ms 후 onComplete =====
+  // ===== 종료 → 800ms 후 onComplete (단계 4: 통계 객체도 함께 전달) =====
   useEffect(() => {
     if (!game.finished) return;
     const id = setTimeout(() => {
-      onCompleteRef.current(game.result, game.finishedBy);
+      onCompleteRef.current(game.result, game.finishedBy, buildStats(game));
     }, END_BATTLE_DELAY_MS);
     return () => clearTimeout(id);
   }, [game.finished, game.result, game.finishedBy]);
