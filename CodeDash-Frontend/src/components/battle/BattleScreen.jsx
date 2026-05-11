@@ -1,0 +1,319 @@
+// CodeDash Battle - 배틀 화면 (메인 게임 로직)
+// 원본: codedash_battle_demo_7.html (마크업 764~858, processInput 2255, botTick 2445, endBattle 2679 등)
+// 단계 3-B(MVP): 타이핑 입력 / HP 시스템 / 봇 AI / 타이머 / 종료 판정
+// 단계 3-C에서 추가 예정: 콤보, 25정타마다 +10 회복, 실시간 WPM, 데미지 텍스트 (-N/+N) 떠오름
+// 단계 3-D에서 추가 예정: 디버프 4종 (안개/빙결/강타/실드) + 게이지바 + F1~F4 슬롯 UI
+
+import { useEffect, useRef, useState } from "react";
+import { COLORS } from "./battleColors";
+import PlayerPanel from "./PlayerPanel";
+import {
+  BOT_DIFFICULTIES,
+  INITIAL_HP,
+  CORRECT_DAMAGE,
+  MISTAKE_DAMAGE,
+} from "./data/battleConstants";
+
+// 봇 WPM → 1글자 입력 간격 (ms)
+const wpmToInterval = (wpm) => 1000 / ((wpm * 5) / 60);
+
+// 종료 후 부모(BattlePage)에게 알리기까지 지연 (원본 endBattle 2685줄: 마지막 효과 보여주기용)
+const END_BATTLE_DELAY_MS = 800;
+
+// MM:SS 포맷
+const formatTimer = (sec) => {
+  const m = String(Math.floor(sec / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  return `${m}:${s}`;
+};
+
+// 입력 1회 판정 (사람/봇 공통). 원본 processInput의 핵심 로직만 추출 (콤보/회복/디버프 제외)
+//   - Enter("\n"): 정타면 cursor++ 후 다음 줄 들여쓰기 공백 자동 스킵
+//   - Tab("  "): 현재 위치가 공백이면 공백 묶음 자동 스킵
+//   - 일반 글자: 단순 비교
+const judgeInput = (code, cursor, key) => {
+  if (key === "\n") {
+    if (code[cursor] === "\n") {
+      let nc = cursor + 1;
+      while (nc < code.length && code[nc] === " ") nc++;
+      return { isCorrect: true, newCursor: nc };
+    }
+    return { isCorrect: false, newCursor: cursor };
+  }
+  if (key === "  ") {
+    if (code[cursor] === " ") {
+      let nc = cursor;
+      while (nc < code.length && code[nc] === " ") nc++;
+      return { isCorrect: true, newCursor: nc };
+    }
+    return { isCorrect: false, newCursor: cursor };
+  }
+  if (code[cursor] === key) {
+    return { isCorrect: true, newCursor: cursor + 1 };
+  }
+  return { isCorrect: false, newCursor: cursor };
+};
+
+// HP 0 또는 코드 완성 시 결과 판정 후 종료 마킹
+//   lastActorSide: 'you' | 'bot' — 방금 입력한 쪽 (코드 완성 시 finishedBy로 기록)
+const applyEndIfNeeded = (state, lastActorSide) => {
+  if (state.finished) return state;
+
+  // 코드 완성 종료 (HP 비교로 승부 결정)
+  if (state[lastActorSide].finishedCode) {
+    const youHp = state.you.hp;
+    const botHp = state.bot.hp;
+    let result;
+    if (youHp > botHp) result = "WIN";
+    else if (botHp > youHp) result = "LOSE";
+    else result = "DRAW";
+    return { ...state, finished: true, finishedBy: lastActorSide, result };
+  }
+
+  // HP 0 종료
+  const yHp = state.you.hp;
+  const bHp = state.bot.hp;
+  if (yHp <= 0 && bHp <= 0) return { ...state, finished: true, result: "DRAW" };
+  if (yHp <= 0) return { ...state, finished: true, result: "LOSE" };
+  if (bHp <= 0) return { ...state, finished: true, result: "WIN" };
+
+  return state;
+};
+
+// player/bot 공통 초기 state
+const createInitialPlayer = () => ({
+  hp: INITIAL_HP,
+  cursor: 0,
+  correctCount: 0,
+  totalKeys: 0,
+  startTime: Date.now(),
+  finishedCode: false,
+});
+
+const createInitialGame = () => ({
+  you: createInitialPlayer(),
+  bot: createInitialPlayer(),
+  finished: false,
+  finishedBy: null, // 'you' | 'bot' | null (HP 0으로 끝났을 때 null)
+  result: null,     // 'WIN' | 'LOSE' | 'DRAW' | null
+  elapsedSec: 0,
+});
+
+const BattleScreen = ({
+  code,
+  codeMeta, // { title, language }
+  playerName,
+  botName,
+  difficulty, // 'EASY' | 'NORMAL' | 'HARD'
+  onComplete,
+}) => {
+  const [game, setGame] = useState(createInitialGame);
+
+  // onComplete를 ref로 보관 — 부모가 useCallback 안 써도 useEffect 무한 실행 방지
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
+  // ===== 입력 처리 (사람/봇 공통 로직) =====
+  // setGame 콜백 안에서 모든 계산을 처리해 stale state 문제 방지
+  const applyInput = (side, key) => {
+    setGame((prev) => {
+      if (prev.finished) return prev;
+      const player = prev[side];
+      if (player.cursor >= code.length) return prev;
+
+      const opponentSide = side === "you" ? "bot" : "you";
+      const opponent = prev[opponentSide];
+      const judgement = judgeInput(code, player.cursor, key);
+
+      const newPlayer = {
+        ...player,
+        cursor: judgement.newCursor,
+        correctCount: player.correctCount + (judgement.isCorrect ? 1 : 0),
+        totalKeys: player.totalKeys + 1,
+        hp: judgement.isCorrect
+          ? player.hp
+          : Math.max(0, player.hp - MISTAKE_DAMAGE),
+        finishedCode: judgement.newCursor >= code.length,
+      };
+      const newOpponent = {
+        ...opponent,
+        hp: judgement.isCorrect
+          ? Math.max(0, opponent.hp - CORRECT_DAMAGE)
+          : opponent.hp,
+      };
+      const next = {
+        ...prev,
+        [side]: newPlayer,
+        [opponentSide]: newOpponent,
+      };
+      return applyEndIfNeeded(next, side);
+    });
+  };
+
+  // ===== 키보드 이벤트 등록 (window) =====
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // 한글 IME 등 조합 입력 무시
+      if (e.isComposing || e.key === "Process") return;
+      // 기능키/방향키 등은 무시
+      if (
+        e.key.length !== 1 &&
+        e.key !== "Enter" &&
+        e.key !== "Tab" &&
+        e.key !== "Backspace"
+      ) {
+        return;
+      }
+      e.preventDefault();
+      // 백스페이스는 비활성 (원본 데모와 동일)
+      if (e.key === "Backspace") return;
+      const key = e.key === "Enter" ? "\n" : e.key === "Tab" ? "  " : e.key;
+      applyInput("you", key);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+    // code가 바뀌면 (재시작) 새 closure로 재등록
+  }, [code]);
+
+  // ===== 타이머 (1초마다 elapsedSec 증가) =====
+  useEffect(() => {
+    if (game.finished) return;
+    const id = setInterval(() => {
+      setGame((p) => (p.finished ? p : { ...p, elapsedSec: p.elapsedSec + 1 }));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [game.finished]);
+
+  // ===== 봇 AI (setTimeout 체인) =====
+  useEffect(() => {
+    if (game.finished) return;
+    const diff = BOT_DIFFICULTIES[difficulty];
+    const baseInterval = wpmToInterval((diff.wpmMin + diff.wpmMax) / 2);
+    let timerId;
+
+    const scheduleNext = () => {
+      const jitter = (Math.random() * 2 - 1) * diff.intervalJitter;
+      const next = Math.max(20, baseInterval + jitter);
+      timerId = setTimeout(tick, next);
+    };
+
+    const tick = () => {
+      // 봇 입력: 다음 expected를 확인하고 accuracy에 따라 일부러 틀리기
+      setGame((prev) => {
+        if (prev.finished) return prev;
+        const botCursor = prev.bot.cursor;
+        const expected = code[botCursor];
+        if (expected === undefined) return prev;
+
+        const willMistake = Math.random() > diff.accuracy;
+        const key = willMistake ? "x" : expected;
+        const judgement = judgeInput(code, botCursor, key);
+
+        const newBot = {
+          ...prev.bot,
+          cursor: judgement.newCursor,
+          correctCount: prev.bot.correctCount + (judgement.isCorrect ? 1 : 0),
+          totalKeys: prev.bot.totalKeys + 1,
+          hp: judgement.isCorrect
+            ? prev.bot.hp
+            : Math.max(0, prev.bot.hp - MISTAKE_DAMAGE),
+          finishedCode: judgement.newCursor >= code.length,
+        };
+        const newYou = {
+          ...prev.you,
+          hp: judgement.isCorrect
+            ? Math.max(0, prev.you.hp - CORRECT_DAMAGE)
+            : prev.you.hp,
+        };
+        const next = { ...prev, you: newYou, bot: newBot };
+        return applyEndIfNeeded(next, "bot");
+      });
+      scheduleNext();
+    };
+
+    timerId = setTimeout(tick, baseInterval);
+    return () => clearTimeout(timerId);
+  }, [game.finished, difficulty, code]);
+
+  // ===== 종료 → 800ms 후 onComplete =====
+  useEffect(() => {
+    if (!game.finished) return;
+    const id = setTimeout(() => {
+      onCompleteRef.current(game.result, game.finishedBy);
+    }, END_BATTLE_DELAY_MS);
+    return () => clearTimeout(id);
+  }, [game.finished, game.result, game.finishedBy]);
+
+  return (
+    <div
+      className="min-h-screen overflow-x-hidden"
+      style={{ background: COLORS.bg, color: COLORS.text }}
+    >
+      {/* 게임 전용 keyframes */}
+      <style>{`
+        @keyframes battleShake {
+          0%, 100% { transform: translateX(0); }
+          25% { transform: translateX(-6px); }
+          75% { transform: translateX(6px); }
+        }
+        @keyframes battleLivePulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.4; }
+        }
+      `}</style>
+
+      {/* 상단 헤더: BATTLE LIVE / 타이머 / 메타 */}
+      <div
+        className="px-6 py-3 flex items-center justify-between"
+        style={{
+          background: "#050810",
+          borderBottom: "1px solid rgba(255,255,255,0.05)",
+        }}
+      >
+        <div
+          className="flex items-center gap-2 text-[11px] tracking-[0.05em]"
+          style={{ color: COLORS.textMuted }}
+        >
+          <span
+            className="inline-block w-2 h-2 rounded-full"
+            style={{
+              background: "#ef4444",
+              animation: "battleLivePulse 1.5s infinite",
+            }}
+          />
+          <span>BATTLE LIVE</span>
+        </div>
+        <div
+          className="font-semibold text-base"
+          style={{ color: COLORS.accent }}
+        >
+          {formatTimer(game.elapsedSec)}
+        </div>
+        <div className="text-[11px]" style={{ color: COLORS.textDim }}>
+          {codeMeta?.title} · {codeMeta?.language}
+        </div>
+      </div>
+
+      {/* 2분할 패널 */}
+      <div
+        className="grid grid-cols-2 gap-px"
+        style={{ background: COLORS.surface, minHeight: 600 }}
+      >
+        <PlayerPanel
+          side="you"
+          playerName={playerName}
+          player={game.you}
+          code={code}
+        />
+        <PlayerPanel
+          side="bot"
+          playerName={botName}
+          player={game.bot}
+          code={code}
+        />
+      </div>
+    </div>
+  );
+};
+
+export default BattleScreen;
