@@ -190,3 +190,41 @@ class BattleRankingResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# -------------------------
+# My Battle Stats / Rankings / Recent (단계 5-4 — 마이페이지 배틀 섹션)
+# -------------------------
+
+class MyBattleStatsResponse(BaseModel):
+    """본인 배틀 통계 4종 — GET /battle/my-stats"""
+    total_challenges: int      # 총 도전 횟수
+    max_bots_defeated: int     # 최고 처치 봇 수
+    max_combo: int             # 최고 콤보
+    max_wpm: int               # 최고 WPM
+
+
+class MyLanguageRankingResponse(BaseModel):
+    """언어별 본인 순위 — GET /battle/my-rankings 응답 배열 항목
+    도전 안 한 언어는 my_rank=None, percentile=None, best_*=0
+    """
+    language: str
+    my_rank: Optional[int] = None
+    total_players: int                     # 해당 언어 도전한 distinct user 수
+    percentile: Optional[float] = None      # 상위 N% (소수 1자리)
+    best_bots_defeated: int
+    best_wpm: int
+    best_combo: int
+
+
+class MyRecentRankingResponse(BaseModel):
+    """본인 최근 도전 1건 — GET /battle/my-recent 응답 배열 항목
+    is_personal_best: 해당 언어에서 본인 최고 bots_defeated와 일치하면 true
+    """
+    id: int
+    language: str
+    bots_defeated: int
+    peak_wpm: int
+    peak_combo: int
+    created_at: datetime
+    is_personal_best: bool

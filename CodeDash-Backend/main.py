@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import jwt, JWTError
 from passlib.context import CryptContext
-from sqlalchemy import func
+from sqlalchemy import distinct, func, or_, and_
 from sqlalchemy.orm import Session
 
 import models
@@ -706,3 +706,138 @@ def get_battle_rankings(
         .all()
     )
     return rankings
+
+
+# -------------------------
+# My Battle Stats / Rankings / Recent (단계 5-4 — 마이페이지 배틀 섹션)
+# -------------------------
+SUPPORTED_LANGUAGES = ["C", "Python", "Java"]
+
+
+@app.get("/battle/my-stats", response_model=schemas.MyBattleStatsResponse, tags=["Battle"])
+def get_my_battle_stats(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """본인 배틀 통계 — 총 도전 횟수 + 최고 처치/콤보/WPM"""
+    total = db.query(func.count(models.BattleRanking.id)).filter(
+        models.BattleRanking.user_id == current_user.id
+    ).scalar() or 0
+    max_bots = db.query(func.max(models.BattleRanking.bots_killed)).filter(
+        models.BattleRanking.user_id == current_user.id
+    ).scalar() or 0
+    max_combo = db.query(func.max(models.BattleRanking.peak_combo)).filter(
+        models.BattleRanking.user_id == current_user.id
+    ).scalar() or 0
+    max_wpm = db.query(func.max(models.BattleRanking.peak_wpm)).filter(
+        models.BattleRanking.user_id == current_user.id
+    ).scalar() or 0
+    return {
+        "total_challenges": int(total),
+        "max_bots_defeated": int(max_bots),
+        "max_combo": int(max_combo),
+        "max_wpm": int(max_wpm),
+    }
+
+
+@app.get("/battle/my-rankings", response_model=list[schemas.MyLanguageRankingResponse], tags=["Battle"])
+def get_my_battle_rankings(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """언어별 본인 순위 — 도전 안 한 언어는 my_rank=None
+    순위 계산: 본인보다 (bots_killed > 본인) OR (bots_killed == 본인 AND peak_wpm > 본인) 인 row 카운트 + 1
+    total_players: 해당 언어 도전한 distinct user 수
+    """
+    results = []
+    for lang in SUPPORTED_LANGUAGES:
+        my_best = (
+            db.query(models.BattleRanking)
+            .filter(
+                models.BattleRanking.user_id == current_user.id,
+                models.BattleRanking.language == lang,
+            )
+            .order_by(
+                models.BattleRanking.bots_killed.desc(),
+                models.BattleRanking.peak_wpm.desc(),
+            )
+            .first()
+        )
+        total_players = db.query(
+            func.count(distinct(models.BattleRanking.user_id))
+        ).filter(models.BattleRanking.language == lang).scalar() or 0
+
+        if not my_best:
+            results.append({
+                "language": lang,
+                "my_rank": None,
+                "total_players": int(total_players),
+                "percentile": None,
+                "best_bots_defeated": 0,
+                "best_wpm": 0,
+                "best_combo": 0,
+            })
+            continue
+
+        higher_count = db.query(func.count(models.BattleRanking.id)).filter(
+            models.BattleRanking.language == lang,
+            or_(
+                models.BattleRanking.bots_killed > my_best.bots_killed,
+                and_(
+                    models.BattleRanking.bots_killed == my_best.bots_killed,
+                    models.BattleRanking.peak_wpm > my_best.peak_wpm,
+                ),
+            ),
+        ).scalar() or 0
+        my_rank = int(higher_count) + 1
+        percentile = (
+            round((my_rank / total_players) * 100, 1) if total_players > 0 else None
+        )
+
+        results.append({
+            "language": lang,
+            "my_rank": my_rank,
+            "total_players": int(total_players),
+            "percentile": percentile,
+            "best_bots_defeated": my_best.bots_killed,
+            "best_wpm": my_best.peak_wpm,
+            "best_combo": my_best.peak_combo,
+        })
+    return results
+
+
+@app.get("/battle/my-recent", response_model=list[schemas.MyRecentRankingResponse], tags=["Battle"])
+def get_my_recent_battles(
+    limit: int = Query(5, ge=1, le=50),
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """본인 최근 N개 도전 — created_at desc 순. is_personal_best: 해당 언어 최고와 일치 여부"""
+    recents = (
+        db.query(models.BattleRanking)
+        .filter(models.BattleRanking.user_id == current_user.id)
+        .order_by(models.BattleRanking.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+    # 각 언어별 본인 최고 bots_killed 한 번에 조회 (반복 쿼리 방지)
+    language_best = {}
+    for lang in SUPPORTED_LANGUAGES:
+        best = db.query(func.max(models.BattleRanking.bots_killed)).filter(
+            models.BattleRanking.user_id == current_user.id,
+            models.BattleRanking.language == lang,
+        ).scalar() or 0
+        language_best[lang] = best
+
+    return [
+        {
+            "id": r.id,
+            "language": r.language,
+            "bots_defeated": r.bots_killed,
+            "peak_wpm": r.peak_wpm,
+            "peak_combo": r.peak_combo,
+            "created_at": r.created_at,
+            "is_personal_best": r.bots_killed == language_best.get(r.language, 0),
+        }
+        for r in recents
+    ]
