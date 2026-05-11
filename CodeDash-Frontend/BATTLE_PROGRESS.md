@@ -5,7 +5,7 @@
 
 ---
 
-## ✅ 완료된 단계 (0 ~ 4)
+## ✅ 완료된 단계 (0 ~ 5-1)
 
 | 단계 | 내용 | 커밋 해시 |
 |---|---|---|
@@ -24,8 +24,9 @@
 | 3-D-2 | 디버프 효과 4종 + 자동 발동 (FOG/FREEZE/STRIKE/SHIELD) | `3d4cb1e` |
 | 3-D-3 | 디버프 상호작용 + 봇 AI (SHIELD 감소, FREEZE 차단, debuffUseRate) | `c71f1da` |
 | 4 | 결과 화면 (사람/봇 통계 비교) | `864e1f5` |
+| 5-1 | 랭킹 세션 메커니즘 (봇 연속 처치, BotDownNotice, HP+20 회복, 콤보 유지) | `4463ce0` |
 
-**현재 상태**: `feature/battle-game` 브랜치, origin보다 14 commits ahead, working tree clean.
+**현재 상태**: `feature/battle-game` 브랜치, origin보다 **16 commits ahead**, working tree clean. 단계 5-1까지 완료, **push 보류** (조장 확인 후 일괄 push 예정).
 
 ---
 
@@ -39,6 +40,7 @@ src/components/battle/
 ├── DamageText.jsx         — -N/+N 떠오름 (HP delta 자동 감지)
 ├── DebuffSlots.jsx        — F1~F4 4개 슬롯 + 힌트
 ├── DebuffNotice.jsx       — 화면 중앙 발동 popup
+├── BotDownNotice.jsx      — 봇 처치 알림 (랭킹 모드, 노란 톤, 1.2초)
 ├── ShieldBadge.jsx        — 패널 우측 상단 카운트다운
 ├── ResultScreen.jsx       — 결과 화면 (VERDICT + 6종 stat 비교 + 액션)
 ├── battleHelpers.js       — getComboInfo, calculateCorrectDamage, calculateWpm,
@@ -60,9 +62,9 @@ src/pages/BattlePage.jsx   — 6개 화면 라우팅 (mode-select, lobby, rankin
 
 ## 🎯 다음 단계 — 단계 5: 랭킹 모드
 
-원본 demo HTML(`codedash_battle_demo_7.html` 2784~3013줄) 분석 완료. 3단계로 분할 예정.
+원본 demo HTML(`codedash_battle_demo_7.html` 2784~3013줄) 분석 완료. 3단계로 분할 진행 중.
 
-### 5-1: 랭킹 세션 메커니즘 (프론트엔드만)
+### 5-1: 랭킹 세션 메커니즘 ✅ 완료 (커밋 `4463ce0`)
 
 **목표**: 사람 HP가 0 될 때까지 봇을 연속으로 격파하는 세션 모드 구현.
 
@@ -94,21 +96,33 @@ src/pages/BattlePage.jsx   — 6개 화면 라우팅 (mode-select, lobby, rankin
 - **신규**: `src/components/battle/BotDownNotice.jsx`
   - "BOT N DOWN!" 알림 (디자인은 DebuffNotice 참고, 노란색 톤)
 
-**검증 체크리스트** (5-1 끝나고 검증 시):
-- [ ] RankingLobbyScreen에서 언어 선택 → "도전 시작" → vs-intro → 카운트다운 → 첫 봇 (Bot Lv.1, WPM 30~35, accuracy 80%)
-- [ ] 첫 봇 처치 시 "BOT 1 DOWN!" 알림 1.2초 표시
-- [ ] 알림 후 자동으로 새 봇 (Bot Lv.2, WPM 33~38, accuracy 81%) + 새 코드로 전환
-- [ ] 사람 HP가 누적 유지됨 (회복되지 않음)
-- [ ] 사람 cursor가 새 코드 처음으로 리셋
-- [ ] 사람 콤보·debuff 게이지가 0으로 리셋
-- [ ] 봇 HP·cursor·콤보 모두 100/0/0으로 리셋
-- [ ] 같은 언어의 코드가 나오지만 매번 다른 코드 (usedCodeIds 동작)
-- [ ] 봇 인덱스 5+ 도달 시 Hard 난이도 코드만 나옴
-- [ ] 사람 HP 0 도달 시 결과 화면 (`ranking-result`) 전환
-- [ ] 회귀: NORMAL 모드는 기존대로 정상 (단계 4 result 화면)
-- [ ] BattleScreen 재mount마다 디버프 타이머/timeoutsRef cleanup 정상
+**검증 결과**: 사용자 브라우저 검증 모두 통과 ✅
 
-### 5-2: 랭킹 결과 화면 (프론트엔드만)
+**확정된 결정사항**:
+- 봇 인덱스 1부터 시작 (UI "BOT N DOWN!"의 N과 stats 공식 botIdx 일치)
+- 봇 stats 공식: `WPM = 30 + 3*N`, `accuracy = min(0.99, 0.80 + 0.01*N)`, `botIdx >= 5`부터 Hard tier (smart 디버프, jitter 80)
+- 코드 풀 단계별 필터: `botIdx 1~2 Easy` / `3~4 Easy+Hard` / `5+ Hard만`
+- 코드 풀 소진 시 `usedCodeIds` 리셋 후 재사용 (`pickNextRankingCode` 반환에 `resetUsed` 포함)
+- BotDownNotice 1.2초 표시 후 자동 다음 봇 전환
+- BattleScreen에 `customBotStats`/`initialYouHp`/`initialYouCombo` prop 추가 (NORMAL 모드 기본값으로 호환)
+- 사람 HP 0 도달 시 임시로 result 화면 재활용 + console.log (5-2에서 ranking-result로 교체 예정)
+- handleRetry RANKING 분기 → 새 세션 시작 (무한 사망 루프 픽스)
+
+**검증 후 추가된 동작 (사용자 요청)**:
+- 봇 처치 시 다음 봇 시작 전 사람 HP **+20 회복** (cap INITIAL_HP=100)
+- 봇 처치 시 사람 **콤보 유지** (다음 봇 시작 시 `combo` + `maxCombo` 그대로 인계)
+- 새 상수: `RANKING_BOT_KILL_HEAL = 20` (`battleConstants.js`)
+- BattleScreen 새 prop: `initialYouCombo`
+- `buildStats`에 `combo` 필드 추가 (다음 게임 콤보 인계용)
+
+**작업한 파일** (커밋 `4463ce0`):
+- M `src/components/battle/BattleScreen.jsx` — 5군데 (prop·인자·deps·buildStats)
+- M `src/components/battle/battleHelpers.js` — `getRankingBotStats`·`pickNextRankingCode` 추가
+- M `src/components/battle/data/battleConstants.js` — `RANKING_BOT_KILL_HEAL` 추가
+- M `src/pages/BattlePage.jsx` — 랭킹 분기 + handlers + retry 픽스
+- A `src/components/battle/BotDownNotice.jsx` — 신규 75줄
+
+### 5-2: 랭킹 결과 화면 (프론트엔드만) ⏭️ 다음 단계
 
 **목표**: 세션 종료 후 누적 통계 표시.
 
@@ -171,14 +185,14 @@ src/pages/BattlePage.jsx   — 6개 화면 라우팅 (mode-select, lobby, rankin
 프로젝트 루트의 BATTLE_PROGRESS.md 읽고 현재 상황 파악해줘.
 
 기억해야 할 것:
-- 단계 0~4 완료 (커밋 864e1f5까지)
-- feature/battle-game 브랜치, origin보다 14 commits ahead (push 미정)
+- 단계 0~5-1 완료 (커밋 4463ce0까지)
+- feature/battle-game 브랜치, origin보다 16+ commits ahead (push 보류 — 조장 확인 후 일괄 push 예정)
 - Level 4 자율 권한 활성 (battle-level4-temporary.md 메모리)
-- 다음은 단계 5-1 (랭킹 세션 메커니즘)
+- 다음은 단계 5-2 (랭킹 결과 화면, 프론트엔드만)
 - 5-3은 백엔드 연동이라 그 시점에 Level 3로 자동 복귀
 
 먼저 git status로 working tree 깨끗한지 확인하고,
-단계 5-1 작업 계획 짧게 다시 보여준 다음 진행 시작해줘.
+단계 5-2 작업 계획 짧게 다시 보여준 다음 진행 시작해줘.
 ```
 
 ---
@@ -199,8 +213,8 @@ src/pages/BattlePage.jsx   — 6개 화면 라우팅 (mode-select, lobby, rankin
 - ⚠️ **팀원 작업과 충돌 위험** — main에 다른 변경이 들어왔을 때 rebase 필요할 수 있음
 
 ### 추천
-- 캡스톤 협업 + 14 commits ahead = **push 추천** (백업 + 공유 가치 큼)
+- 캡스톤 협업 + 16+ commits ahead = **push 추천** (백업 + 공유 가치 큼)
 - 단, 팀에 "feature/battle-game은 아직 작업 중, 머지 X" 공지 필수
 - rebase 필요성 작음 — 의미 단위로 잘 나눠진 커밋이라 그대로 PR 가능
 
-선택은 사용자 몫. push 결정하면 알려주세요.
+**현재 상태**: push 보류 중. 사용자가 조장 확인 후 일괄 push 결정 예정 (단계 5 완성까지 로컬에서만 진행).
