@@ -4,27 +4,36 @@
 
 import { useState } from "react";
 import ModeSelectScreen from "../components/battle/ModeSelectScreen";
+import LobbyScreen from "../components/battle/LobbyScreen";
 import RankingLobbyScreen from "../components/battle/RankingLobbyScreen";
 import { COLORS } from "../components/battle/battleColors";
 
 const BattlePage = () => {
-  // 현재 표시할 화면. 'lobby' (일반 모드 로비)는 단계 2-B에서 추가 예정.
-  // 'battle', 'result', 'ranking-result', 'rankings-view'는 후속 단계에서.
+  // 현재 표시할 화면. 'battle', 'result', 'ranking-result', 'rankings-view'는 후속 단계에서.
   const [screen, setScreen] = useState("mode-select");
 
-  // 사용자 선택값 (단계 2-B에서 difficulty/selectedCode 추가 예정)
-  const [mode, setMode] = useState(null);          // 'NORMAL' | 'RANKING'
-  const [language, setLanguage] = useState(null);  // 'C' | 'Python' | 'Java'
+  // 사용자 선택값
+  const [mode, setMode] = useState(null);                      // 'NORMAL' | 'RANKING'
+  const [language, setLanguage] = useState(null);              // 'C' | 'Python' | 'Java'
+  const [difficulty, setDifficulty] = useState(null);          // 'EASY' | 'NORMAL' | 'HARD' (일반 모드 전용)
+  const [selectedCodeId, setSelectedCodeId] = useState(null);  // BATTLE_CODES의 id (일반 모드 전용)
 
   // 모드 선택 → 다음 화면
   const handleSelectMode = (selectedMode) => {
     setMode(selectedMode);
     if (selectedMode === "NORMAL") {
-      // 일반 모드 로비는 단계 2-B에서 구현. 일단 placeholder로.
-      setScreen("placeholder");
+      setScreen("lobby");
     } else if (selectedMode === "RANKING") {
       setScreen("ranking-lobby");
     }
+  };
+
+  // 일반 모드 로비 → 전투 시작 (실제 배틀은 단계 3에서)
+  const handleLobbyStart = (lang, diff, codeId) => {
+    setLanguage(lang);
+    setDifficulty(diff);
+    setSelectedCodeId(codeId);
+    setScreen("placeholder");
   };
 
   // 랭킹 로비 → 도전 시작 (실제 배틀은 단계 3에서)
@@ -37,12 +46,23 @@ const BattlePage = () => {
   const handleBackToModeSelect = () => {
     setMode(null);
     setLanguage(null);
+    setDifficulty(null);
+    setSelectedCodeId(null);
     setScreen("mode-select");
   };
 
   // 화면 라우팅
   if (screen === "mode-select") {
     return <ModeSelectScreen onSelectMode={handleSelectMode} />;
+  }
+
+  if (screen === "lobby") {
+    return (
+      <LobbyScreen
+        onBack={handleBackToModeSelect}
+        onStart={handleLobbyStart}
+      />
+    );
   }
 
   if (screen === "ranking-lobby") {
@@ -54,7 +74,7 @@ const BattlePage = () => {
     );
   }
 
-  // 'placeholder' 화면 — 일반 모드 로비(단계 2-B) / 배틀 화면(단계 3) 자리
+  // 'placeholder' 화면 — 배틀 화면(단계 3) 자리
   return (
     <div
       className="min-h-screen flex flex-col items-center justify-center text-center px-6"
@@ -79,6 +99,8 @@ const BattlePage = () => {
       >
         <div>mode: <span style={{ color: COLORS.accent }}>{mode ?? "(없음)"}</span></div>
         <div>language: <span style={{ color: COLORS.accent }}>{language ?? "(없음)"}</span></div>
+        <div>difficulty: <span style={{ color: COLORS.accent }}>{difficulty ?? "(없음)"}</span></div>
+        <div>code: <span style={{ color: COLORS.accent }}>{selectedCodeId ?? "(없음)"}</span></div>
       </div>
       <button
         onClick={handleBackToModeSelect}
