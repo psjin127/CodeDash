@@ -1,0 +1,28 @@
+// CodeDash Battle - 게임 헬퍼 함수
+// 원본: codedash_battle_demo_7.html (getComboInfo 1961~1966, calculateCorrectDamage 1968~1976)
+// 단계 3-C(콤보 시스템)에서 신설. 이후 단계에서 wpmToInterval, getHpColor 등도 이 파일로 모을 예정.
+
+import { COMBO_THRESHOLDS, CORRECT_DAMAGE } from "./data/battleConstants";
+
+// 현재 콤보가 속한 tier 정보 반환 — { combo, multiplier, label, level }
+// COMBO_THRESHOLDS는 큰 값부터 정렬돼 있으므로 첫 매칭 반환
+export const getComboInfo = (combo) => {
+  for (const tier of COMBO_THRESHOLDS) {
+    if (combo >= tier.combo) return tier;
+  }
+  return COMBO_THRESHOLDS[COMBO_THRESHOLDS.length - 1];
+};
+
+// 정타 시 데미지 계산 — 콤보 multiplier 적용 후 소수 1자리 반올림
+//   예) combo 0  → 0.5,  combo 5 → 0.75 → 0.8,  combo 10 → 1.25 → 1.3,
+//       combo 20 → 2.0,  combo 30 → 3.0
+// 반환: { damage, multiplier, level, label }
+export const calculateCorrectDamage = (combo) => {
+  const info = getComboInfo(combo);
+  return {
+    damage: Math.round(CORRECT_DAMAGE * info.multiplier * 10) / 10,
+    multiplier: info.multiplier,
+    level: info.level,
+    label: info.label,
+  };
+};

@@ -10,9 +10,11 @@ import PlayerPanel from "./PlayerPanel";
 import {
   BOT_DIFFICULTIES,
   INITIAL_HP,
-  CORRECT_DAMAGE,
   MISTAKE_DAMAGE,
+  HEAL_INTERVAL,
+  HEAL_AMOUNT,
 } from "./data/battleConstants";
+import { calculateCorrectDamage } from "./battleHelpers";
 
 // 봇 WPM → 1글자 입력 간격 (ms)
 const wpmToInterval = (wpm) => 1000 / ((wpm * 5) / 60);
@@ -86,6 +88,8 @@ const createInitialPlayer = () => ({
   cursor: 0,
   correctCount: 0,
   totalKeys: 0,
+  combo: 0,
+  maxCombo: 0,
   startTime: Date.now(),
   finishedCode: false,
 });
@@ -125,20 +129,37 @@ const BattleScreen = ({
       const opponent = prev[opponentSide];
       const judgement = judgeInput(code, player.cursor, key);
 
+      // 정타: combo++, 데미지 = calculateCorrectDamage(newCombo) / 25정타마다 +10 회복
+      // 오타: combo = 0, 본인 hp -2
+      const newCombo = judgement.isCorrect ? player.combo + 1 : 0;
+      const newCorrectCount =
+        player.correctCount + (judgement.isCorrect ? 1 : 0);
+      const damageDealt = judgement.isCorrect
+        ? calculateCorrectDamage(newCombo).damage
+        : 0;
+      const healed =
+        judgement.isCorrect &&
+        newCorrectCount > 0 &&
+        newCorrectCount % HEAL_INTERVAL === 0;
+
       const newPlayer = {
         ...player,
         cursor: judgement.newCursor,
-        correctCount: player.correctCount + (judgement.isCorrect ? 1 : 0),
+        correctCount: newCorrectCount,
         totalKeys: player.totalKeys + 1,
+        combo: newCombo,
+        maxCombo: Math.max(player.maxCombo, newCombo),
         hp: judgement.isCorrect
-          ? player.hp
+          ? healed
+            ? Math.min(INITIAL_HP, player.hp + HEAL_AMOUNT)
+            : player.hp
           : Math.max(0, player.hp - MISTAKE_DAMAGE),
         finishedCode: judgement.newCursor >= code.length,
       };
       const newOpponent = {
         ...opponent,
         hp: judgement.isCorrect
-          ? Math.max(0, opponent.hp - CORRECT_DAMAGE)
+          ? Math.max(0, opponent.hp - damageDealt)
           : opponent.hp,
       };
       const next = {
@@ -209,20 +230,36 @@ const BattleScreen = ({
         const key = willMistake ? "x" : expected;
         const judgement = judgeInput(code, botCursor, key);
 
+        // 사람 입력과 동일 로직 (콤보/회복) — 향후 헬퍼로 추출 가능
+        const newCombo = judgement.isCorrect ? prev.bot.combo + 1 : 0;
+        const newCorrectCount =
+          prev.bot.correctCount + (judgement.isCorrect ? 1 : 0);
+        const damageDealt = judgement.isCorrect
+          ? calculateCorrectDamage(newCombo).damage
+          : 0;
+        const healed =
+          judgement.isCorrect &&
+          newCorrectCount > 0 &&
+          newCorrectCount % HEAL_INTERVAL === 0;
+
         const newBot = {
           ...prev.bot,
           cursor: judgement.newCursor,
-          correctCount: prev.bot.correctCount + (judgement.isCorrect ? 1 : 0),
+          correctCount: newCorrectCount,
           totalKeys: prev.bot.totalKeys + 1,
+          combo: newCombo,
+          maxCombo: Math.max(prev.bot.maxCombo, newCombo),
           hp: judgement.isCorrect
-            ? prev.bot.hp
+            ? healed
+              ? Math.min(INITIAL_HP, prev.bot.hp + HEAL_AMOUNT)
+              : prev.bot.hp
             : Math.max(0, prev.bot.hp - MISTAKE_DAMAGE),
           finishedCode: judgement.newCursor >= code.length,
         };
         const newYou = {
           ...prev.you,
           hp: judgement.isCorrect
-            ? Math.max(0, prev.you.hp - CORRECT_DAMAGE)
+            ? Math.max(0, prev.you.hp - damageDealt)
             : prev.you.hp,
         };
         const next = { ...prev, you: newYou, bot: newBot };

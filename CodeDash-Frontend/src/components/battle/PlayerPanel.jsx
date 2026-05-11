@@ -6,9 +6,20 @@
 import { useEffect, useRef, useState } from "react";
 import { COLORS } from "./battleColors";
 import CodeArea from "./CodeArea";
+import { getComboInfo } from "./battleHelpers";
 
 const FLASH_CORRECT_MS = 150;
 const FLASH_WRONG_MS = 300;
+
+// 콤보 level별 ×N 텍스트 색상 (원본 .stat-value.combo-N CSS, demo.html 477~480줄)
+//   0: 기본(평소 텍스트색), 1: GOOD/노랑, 2: GREAT/주황, 3: AMAZING/빨강, 4: PERFECT/핑크
+const COMBO_COLORS = {
+  0: COLORS.text,
+  1: "#fbbf24",
+  2: "#fb923c",
+  3: "#f87171",
+  4: "#ec4899",
+};
 
 const PlayerPanel = ({ side, playerName, player, code }) => {
   const isYou = side === "you";
@@ -47,6 +58,10 @@ const PlayerPanel = ({ side, playerName, player, code }) => {
   const panelBg = isYou ? "#0f172a" : "#1a0a0f";
   const avatarBg = isYou ? "#1e3a8a" : "#7f1d1d";
   const avatarFg = isYou ? COLORS.player : COLORS.bot;
+
+  // 콤보 표시 정보 (level → 색상 + 라벨)
+  const comboInfo = getComboInfo(player.combo);
+  const comboColor = COMBO_COLORS[comboInfo.level] ?? COLORS.text;
 
   // 정타/오타 인사이드 글로우 효과
   const flashShadow =
@@ -101,19 +116,38 @@ const PlayerPanel = ({ side, playerName, player, code }) => {
       {/* 코드 영역 */}
       <CodeArea code={code} cursor={player.cursor} />
 
-      {/* 통계 — MVP: COMBO×0 고정, WPM '—' (단계 3-C에서 실값) */}
+      {/* 통계 — COMBO 실값 + 라벨 칩 (3-C에서 추가). WPM은 ③ 단계에서 실값으로 교체 예정 */}
       <div
         className="mt-3 px-3.5 py-2.5 rounded-md flex items-center justify-between"
         style={{ background: COLORS.surface }}
       >
-        <div className="flex flex-col">
-          <span
-            className="text-[9px] tracking-[0.08em]"
-            style={{ color: COLORS.textDim }}
-          >
-            COMBO
-          </span>
-          <span className="text-[22px] font-bold leading-none mt-0.5">×0</span>
+        <div className="flex items-center gap-3">
+          <div className="flex flex-col">
+            <span
+              className="text-[9px] tracking-[0.08em]"
+              style={{ color: COLORS.textDim }}
+            >
+              COMBO
+            </span>
+            <span
+              className="text-[22px] font-bold leading-none mt-0.5"
+              style={{ color: comboColor }}
+            >
+              ×{player.combo}
+            </span>
+          </div>
+          {comboInfo.label && (
+            <span
+              className="text-[11px] font-semibold rounded"
+              style={{
+                background: "#422006",
+                color: "#fbbf24",
+                padding: "4px 10px",
+              }}
+            >
+              {comboInfo.label}
+            </span>
+          )}
         </div>
         <div className="flex flex-col items-end">
           <span
