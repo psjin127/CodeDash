@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/common/Header";
 import { getTexts } from "../api/practiceApi";
 import PracticeTextCard from "../components/practice/PracticeTextCard";
@@ -242,24 +242,32 @@ const PracticeListPage = () => {
               </div>
             </div>
 
-            {/* Challenge Mode */}
+            {/* Mini Game — 배틀 페이지의 두 모드로 직접 진입 */}
             <div className="relative overflow-hidden rounded-3xl bg-indigo-600 p-8 text-white">
               <div className="relative z-10">
                 <span className="mb-2 block text-xs font-bold uppercase tracking-[0.2em] text-white/80">
-                  Special Mode
+                  Mini Game
                 </span>
-                <h2 className="mb-6 text-2xl font-bold">챌린지 모드</h2>
+                <h2 className="mb-6 text-2xl font-bold">미니게임</h2>
 
                 <div className="flex gap-3">
-                  <button className="flex flex-1 flex-col items-center rounded-2xl bg-white/20 px-2 py-3 text-center transition-colors hover:bg-white/30">
-                    <span className="mb-1 text-xl">⏱</span>
-                    <span className="text-sm font-bold">타임어택</span>
-                  </button>
+                  <Link
+                    to="/battle"
+                    state={{ initialMode: "NORMAL" }}
+                    className="flex flex-1 flex-col items-center rounded-2xl bg-white/20 px-2 py-3 text-center transition-colors hover:bg-white/30"
+                  >
+                    <span className="mb-1 text-xl">🎮</span>
+                    <span className="text-sm font-bold">일반 모드</span>
+                  </Link>
 
-                  <button className="flex flex-1 flex-col items-center rounded-2xl bg-white/20 px-2 py-3 text-center transition-colors hover:bg-white/30">
-                    <span className="mb-1 text-xl">⚡</span>
-                    <span className="text-sm font-bold">스프린트</span>
-                  </button>
+                  <Link
+                    to="/battle"
+                    state={{ initialMode: "RANKING" }}
+                    className="flex flex-1 flex-col items-center rounded-2xl bg-white/20 px-2 py-3 text-center transition-colors hover:bg-white/30"
+                  >
+                    <span className="mb-1 text-xl">🏆</span>
+                    <span className="text-sm font-bold">랭킹 모드</span>
+                  </Link>
                 </div>
               </div>
 

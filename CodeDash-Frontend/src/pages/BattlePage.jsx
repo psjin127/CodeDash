@@ -2,7 +2,8 @@
 // 6개 화면을 'screen' state로 토글. URL은 /battle 하나만 유지.
 // Header는 의도적으로 사용하지 않음 (게임 풀몰입을 위해)
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import Header from "../components/common/Header";
 import ModeSelectScreen from "../components/battle/ModeSelectScreen";
 import LobbyScreen from "../components/battle/LobbyScreen";
@@ -54,6 +55,21 @@ const BattlePage = () => {
 
   // rank-bot-down 화면 표시용 알림 객체 — { id, botIdx } | null
   const [botDownNotice, setBotDownNotice] = useState(null);
+
+  // PracticeListPage 미니게임 카드에서 모드 직접 선택해 진입한 경우
+  // location.state.initialMode = "NORMAL" → lobby / "RANKING" → ranking-lobby 자동 전환
+  // 헤더 미니게임 메뉴 / HomePage 카드 등 다른 진입 경로는 state 없음 → mode-select 그대로
+  const location = useLocation();
+  useEffect(() => {
+    const initialMode = location.state?.initialMode;
+    if (initialMode === "NORMAL") {
+      setMode("NORMAL");
+      setScreen("lobby");
+    } else if (initialMode === "RANKING") {
+      setMode("RANKING");
+      setScreen("ranking-lobby");
+    }
+  }, [location.state]);
 
   // 모드 선택 → 다음 화면
   const handleSelectMode = (selectedMode) => {
