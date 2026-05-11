@@ -28,9 +28,12 @@ const Header = () => {
             >
               연습 모드
             </Link>
-            <button className="text-slate-600 transition-colors hover:text-blue-500">
+            <Link
+              to="/battle"
+              className="text-slate-600 transition-colors hover:text-blue-500"
+            >
               미니게임
-            </button>
+            </Link>
             <button className="text-slate-600 transition-colors hover:text-blue-500">
               포인트 상점
             </button>

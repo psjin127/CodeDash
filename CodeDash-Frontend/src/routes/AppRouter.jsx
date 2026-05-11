@@ -18,7 +18,14 @@ const AppRouter = () => {
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/practice" element={<PracticeListPage />} />
         <Route path="/mypage" element={<MyPage />} />
-        <Route path="/battle" element={<BattlePage />} />
+        <Route
+          path="/battle"
+          element={
+            <ProtectedRoute>
+              <BattlePage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/practice/:textId"
           element={

@@ -138,7 +138,10 @@ const HomePage = () => {
               </div>
 
               {/* Feature 3 */}
-              <div className="rounded-3xl border border-slate-200 bg-white p-10 md:col-span-5">
+              <Link
+                to="/battle"
+                className="block rounded-3xl border border-slate-200 bg-white p-10 transition-all hover:-translate-y-1 hover:border-indigo-300 hover:shadow-xl md:col-span-5"
+              >
                 <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
                   <span className="text-3xl">🎮</span>
                 </div>
@@ -159,7 +162,7 @@ const HomePage = () => {
                     </span>
                   </div>
                 </div>
-              </div>
+              </Link>
 
               {/* Feature 4 */}
               <div className="flex flex-col gap-10 rounded-3xl border border-slate-200 bg-white p-10 md:col-span-7 md:flex-row md:items-center">
