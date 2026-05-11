@@ -297,6 +297,11 @@ const BattleScreen = ({
           0%, 100% { opacity: 1; }
           50% { opacity: 0.4; }
         }
+        @keyframes battleDamageFloat {
+          0%   { transform: translateY(0)    scale(0.7);  opacity: 0; }
+          20%  { transform: translateY(-8px) scale(1.15); opacity: 1; }
+          100% { transform: translateY(-32px) scale(1);   opacity: 0; }
+        }
       `}</style>
 
       {/* 상단 헤더: BATTLE LIVE / 타이머 / 메타 */}

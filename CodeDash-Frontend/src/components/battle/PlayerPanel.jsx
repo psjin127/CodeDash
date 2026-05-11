@@ -6,10 +6,13 @@
 import { useEffect, useRef, useState } from "react";
 import { COLORS } from "./battleColors";
 import CodeArea from "./CodeArea";
+import DamageText from "./DamageText";
 import { getComboInfo, calculateWpm } from "./battleHelpers";
 
 const FLASH_CORRECT_MS = 150;
 const FLASH_WRONG_MS = 300;
+// 데미지/회복 텍스트 떠있는 시간 (BattleScreen keyframes battleDamageFloat과 동일 — 0.9s)
+const DAMAGE_TEXT_MS = 900;
 
 // 콤보 level별 ×N 텍스트 색상 (원본 .stat-value.combo-N CSS, demo.html 477~480줄)
 //   0: 기본(평소 텍스트색), 1: GOOD/노랑, 2: GREAT/주황, 3: AMAZING/빨강, 4: PERFECT/핑크
@@ -26,6 +29,26 @@ const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
   const [flashType, setFlashType] = useState(null); // 'correct' | 'wrong' | null
   const [shakeKey, setShakeKey] = useState(0);
   const prevRef = useRef({ cursor: player.cursor, totalKeys: player.totalKeys });
+
+  // 떠오를 데미지/회복 텍스트 목록 ({id, amount})
+  const [damages, setDamages] = useState([]);
+  const damageIdRef = useRef(0);
+  const prevHpRef = useRef(player.hp);
+
+  // HP 변화 감지 → 떠오름 텍스트 자동 표시 (음수=피해/빨강, 양수=회복/초록)
+  // 통합 규칙: 본인 hp 감소(오타든 상대 정타 받음이든) = -N 빨강, 증가(회복) = +N 초록
+  useEffect(() => {
+    const prevHp = prevHpRef.current;
+    prevHpRef.current = player.hp;
+    const delta = player.hp - prevHp;
+    if (delta === 0) return;
+    const id = ++damageIdRef.current;
+    setDamages((prev) => [...prev, { id, amount: delta }]);
+    const t = setTimeout(() => {
+      setDamages((prev) => prev.filter((d) => d.id !== id));
+    }, DAMAGE_TEXT_MS);
+    return () => clearTimeout(t);
+  }, [player.hp]);
 
   // 정타/오타 감지 → 시각 효과 트리거
   useEffect(() => {
@@ -92,7 +115,7 @@ const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
         </div>
         <div className="flex-1 min-w-0">
           <div className="font-semibold text-[15px] mb-1 truncate">{playerName}</div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 relative">
             <div
               className="flex-1 h-4 rounded overflow-hidden"
               style={{ background: COLORS.surface }}
@@ -109,6 +132,10 @@ const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
             <span className="text-[13px] font-semibold min-w-[60px] text-right">
               {Math.ceil(Math.max(0, player.hp))}/100
             </span>
+            {/* 데미지/회복 떠오름 텍스트 (HP row 우측 상단에 absolute) */}
+            {damages.map((d) => (
+              <DamageText key={d.id} amount={d.amount} />
+            ))}
           </div>
         </div>
       </div>
