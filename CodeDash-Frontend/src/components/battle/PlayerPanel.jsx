@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { COLORS } from "./battleColors";
 import CodeArea from "./CodeArea";
 import DamageText from "./DamageText";
+import ShieldBadge from "./ShieldBadge";
 import { getComboInfo, calculateWpm } from "./battleHelpers";
 
 const FLASH_CORRECT_MS = 150;
@@ -97,7 +98,7 @@ const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
   return (
     <div
       key={shakeKey ? `shake-${shakeKey}` : "still"}
-      className="p-4"
+      className="p-4 relative"
       style={{
         background: panelBg,
         boxShadow: flashShadow,
@@ -105,6 +106,10 @@ const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
         animation: shakeKey ? "battleShake 0.3s" : "none",
       }}
     >
+      {/* SHIELD 활성 시 우측 상단에 카운트다운 뱃지 (3-D-3) */}
+      {player.activeDebuff === "SHIELD" && (
+        <ShieldBadge debuffEndsAt={player.debuffEndsAt} />
+      )}
       {/* 헤더: 아바타 + 이름 + HP */}
       <div className="flex items-center gap-3 mb-3">
         <div

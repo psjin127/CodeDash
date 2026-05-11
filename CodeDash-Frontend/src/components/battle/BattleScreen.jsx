@@ -145,6 +145,8 @@ const BattleScreen = ({
       if (prev.finished) return prev;
       const player = prev[side];
       if (player.cursor >= code.length) return prev;
+      // FREEZE 중인 측은 입력 차단 (3-D-3) — 사람/봇 공통, 사람은 키 이벤트 단계에서도 차단되지만 안전망
+      if (player.isFrozen) return prev;
 
       const opponentSide = side === "you" ? "bot" : "you";
       const opponent = prev[opponentSide];
@@ -155,9 +157,18 @@ const BattleScreen = ({
       const newCombo = judgement.isCorrect ? player.combo + 1 : 0;
       const newCorrectCount =
         player.correctCount + (judgement.isCorrect ? 1 : 0);
-      const damageDealt = judgement.isCorrect
+      // SHIELD 적용 (3-D-3): 데미지 받는 쪽이 SHIELD 활성이면 50% 감소
+      const correctDamageRaw = judgement.isCorrect
         ? calculateCorrectDamage(newCombo).damage
         : 0;
+      const damageDealt =
+        opponent.activeDebuff === "SHIELD"
+          ? correctDamageRaw * (1 - DEBUFFS.SHIELD.damageReduction)
+          : correctDamageRaw;
+      const mistakeDmgEffective =
+        player.activeDebuff === "SHIELD"
+          ? MISTAKE_DAMAGE * (1 - DEBUFFS.SHIELD.damageReduction)
+          : MISTAKE_DAMAGE;
       const healed =
         judgement.isCorrect &&
         newCorrectCount > 0 &&
@@ -177,7 +188,7 @@ const BattleScreen = ({
           ? healed
             ? Math.min(INITIAL_HP, player.hp + HEAL_AMOUNT)
             : player.hp
-          : Math.max(0, player.hp - MISTAKE_DAMAGE),
+          : Math.max(0, player.hp - mistakeDmgEffective),
         finishedCode: judgement.newCursor >= code.length,
       };
       const newOpponent = {
@@ -222,10 +233,15 @@ const BattleScreen = ({
 
       if (debuffId === "STRIKE") {
         // 즉시 데미지 (DamageText는 PlayerPanel이 hp delta로 자동 표시)
+        // SHIELD 적용 (3-D-3): target이 SHIELD 활성이면 50% 감소
         const target = prev[targetSide];
+        const dmg =
+          target.activeDebuff === "SHIELD"
+            ? debuff.instantDamage * (1 - DEBUFFS.SHIELD.damageReduction)
+            : debuff.instantDamage;
         next[targetSide] = {
           ...target,
-          hp: Math.max(0, target.hp - debuff.instantDamage),
+          hp: Math.max(0, target.hp - dmg),
         };
         // STRIKE로 hp 0 가능 → 종료 판정 (caster 행동으로 기록)
         return applyEndIfNeeded(next, casterSide);
@@ -324,6 +340,8 @@ const BattleScreen = ({
       // 봇 입력: 다음 expected를 확인하고 accuracy에 따라 일부러 틀리기
       setGame((prev) => {
         if (prev.finished) return prev;
+        // FREEZE 중이면 입력 안 함 (다음 tick은 scheduleNext로 예약됨)
+        if (prev.bot.isFrozen) return prev;
         const botCursor = prev.bot.cursor;
         const expected = code[botCursor];
         if (expected === undefined) return prev;
@@ -332,13 +350,22 @@ const BattleScreen = ({
         const key = willMistake ? "x" : expected;
         const judgement = judgeInput(code, botCursor, key);
 
-        // 사람 입력과 동일 로직 (콤보/회복) — 향후 헬퍼로 추출 가능
+        // 사람 입력과 동일 로직 (콤보/회복/SHIELD)
         const newCombo = judgement.isCorrect ? prev.bot.combo + 1 : 0;
         const newCorrectCount =
           prev.bot.correctCount + (judgement.isCorrect ? 1 : 0);
-        const damageDealt = judgement.isCorrect
+        // SHIELD 적용 (3-D-3): 사람(opponent)이 SHIELD면 받는 데미지 50% 감소 / 봇이 SHIELD면 자기 오타 데미지 50% 감소
+        const correctDamageRaw = judgement.isCorrect
           ? calculateCorrectDamage(newCombo).damage
           : 0;
+        const damageDealt =
+          prev.you.activeDebuff === "SHIELD"
+            ? correctDamageRaw * (1 - DEBUFFS.SHIELD.damageReduction)
+            : correctDamageRaw;
+        const mistakeDmgEffective =
+          prev.bot.activeDebuff === "SHIELD"
+            ? MISTAKE_DAMAGE * (1 - DEBUFFS.SHIELD.damageReduction)
+            : MISTAKE_DAMAGE;
         const healed =
           judgement.isCorrect &&
           newCorrectCount > 0 &&
@@ -358,7 +385,7 @@ const BattleScreen = ({
             ? healed
               ? Math.min(INITIAL_HP, prev.bot.hp + HEAL_AMOUNT)
               : prev.bot.hp
-            : Math.max(0, prev.bot.hp - MISTAKE_DAMAGE),
+            : Math.max(0, prev.bot.hp - mistakeDmgEffective),
           finishedCode: judgement.newCursor >= code.length,
         };
         const newYou = {
@@ -379,25 +406,42 @@ const BattleScreen = ({
 
   // ===== 디버프 자동 발동 (게이지 100% & 활성 디버프 없음) =====
   // 사람·봇 양쪽 동시 체크. applyDebuff → setGame → debuffGauge=0 → 조건 false → 무한 루프 X
-  // 봇 확률(debuffUseRate)·전략(random/smart) 적용은 단계 3-D-3에서.
+  //   - 사람: 게이지 100% 차자마자 즉시 발동 (chooseSmartDebuff)
+  //   - 봇 : debuffUseRate 확률 + debuffStrategy(random/smart) 분기. 거부 시 다음 totalKeys 변화에 재시도.
   useEffect(() => {
     if (game.finished) return;
     for (const side of ["you", "bot"]) {
       const p = game[side];
-      if (p.debuffGauge >= DEBUFF_GAUGE_MAX && !p.activeDebuff) {
-        const opp = side === "you" ? "bot" : "you";
+      if (p.debuffGauge < DEBUFF_GAUGE_MAX || p.activeDebuff) continue;
+      const opp = side === "you" ? "bot" : "you";
+
+      if (side === "bot") {
+        const d = BOT_DIFFICULTIES[difficulty];
+        if (Math.random() >= d.debuffUseRate) continue; // 확률 거부
+        const id =
+          d.debuffStrategy === "smart"
+            ? chooseSmartDebuff(p.hp, game[opp].hp)
+            : ["FOG", "FREEZE", "STRIKE", "SHIELD"][
+                Math.floor(Math.random() * 4)
+              ];
+        applyDebuff("bot", id);
+      } else {
         const id = chooseSmartDebuff(p.hp, game[opp].hp);
-        applyDebuff(side, id);
+        applyDebuff("you", id);
       }
     }
     // applyDebuff는 함수 본체 정의라 의존성에서 제외 (eslint-disable 필요 시 추가)
+    // totalKeys 의존성: 봇이 확률로 거부됐을 때 다음 입력 시 재시도하도록
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     game.you.debuffGauge,
     game.bot.debuffGauge,
     game.you.activeDebuff,
     game.bot.activeDebuff,
+    game.you.totalKeys,
+    game.bot.totalKeys,
     game.finished,
+    difficulty,
   ]);
 
   // ===== unmount 시 디버프 자동 해제 타이머 일괄 정리 =====
