@@ -3,12 +3,11 @@
 // 게임 규칙 안내 + 언어 선택 후 도전 시작
 
 import { useState } from "react";
-import { COLORS } from "./battleColors";
 
 const LANGUAGES = [
-  { key: "C",      icon: "🔵", name: "C 언어" },
-  { key: "Python", icon: "🐍", name: "Python" },
-  { key: "Java",   icon: "☕", name: "Java" },
+  { key: "C",      icon: "🔵", name: "C 언어", sub: "시스템 / 입문" },
+  { key: "Python", icon: "🐍", name: "Python", sub: "추천" },
+  { key: "Java",   icon: "☕", name: "Java",   sub: "객체지향" },
 ];
 
 const RULES = [
@@ -24,60 +23,26 @@ const RankingLobbyScreen = ({ onBack, onStart }) => {
   const canStart = selectedLanguage !== null;
 
   return (
-    <div
-      className="min-h-screen px-6 py-20"
-      style={{ background: COLORS.bg, color: COLORS.text }}
-    >
-      <div className="relative max-w-[600px] mx-auto text-center">
-        {/* 뒤로가기 버튼 */}
-        <button
-          onClick={onBack}
-          className="absolute -top-12 left-0 px-4 py-2 rounded-lg text-xs transition-colors"
-          style={{
-            background: "transparent",
-            color: COLORS.textMuted,
-            border: `1px solid ${COLORS.border}`,
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = COLORS.surface;
-            e.currentTarget.style.color = COLORS.accent;
-            e.currentTarget.style.borderColor = COLORS.accent;
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = "transparent";
-            e.currentTarget.style.color = COLORS.textMuted;
-            e.currentTarget.style.borderColor = COLORS.border;
-          }}
-        >
-          ← 모드 선택
-        </button>
+    <div className="min-h-screen bg-slate-50 px-6 pb-12 pt-28 text-slate-900">
+      <div className="mx-auto max-w-[600px] text-center">
+        {/* 뒤로가기는 사이트 헤더 메뉴로 일원화 — 페이지 내 별도 버튼 제거 */}
 
         {/* 제목 */}
-        <h1
-          className="text-4xl md:text-5xl font-extrabold mb-2"
-          style={{ color: COLORS.accent }}
-        >
+        <h1 className="mb-2 text-4xl font-extrabold text-amber-500 md:text-5xl">
           🏆 랭킹 모드
         </h1>
-        <p className="text-sm mb-8" style={{ color: COLORS.textMuted }}>
+        <p className="mb-8 text-sm text-slate-600">
           끝없이 강해지는 봇과의 무한 대결
         </p>
 
         {/* 규칙 박스 */}
-        <div
-          className="rounded-xl p-5 mb-7 text-left"
-          style={{
-            background: COLORS.surface,
-            border: `1px solid ${COLORS.border}`,
-          }}
-        >
+        <div className="mb-7 rounded-2xl border border-slate-200 bg-white p-5 text-left">
           {RULES.map(({ icon, text }) => (
             <div
               key={text}
-              className="flex items-center gap-3 py-1.5 text-[13px] leading-relaxed"
-              style={{ color: COLORS.textLight }}
+              className="flex items-center gap-3 py-1.5 text-[13px] leading-relaxed text-slate-700"
             >
-              <span className="text-xl min-w-[28px] text-center">{icon}</span>
+              <span className="min-w-[28px] text-center text-xl">{icon}</span>
               <span>{text}</span>
             </div>
           ))}
@@ -85,28 +50,43 @@ const RankingLobbyScreen = ({ onBack, onStart }) => {
 
         {/* 언어 선택 */}
         <div className="mb-8 text-left">
-          <h2
-            className="text-sm font-semibold tracking-wider mb-3"
-            style={{ color: COLORS.textMuted }}
-          >
+          <h2 className="mb-3 text-sm font-semibold tracking-wider text-slate-600">
             💻 언어 선택
           </h2>
-          <div className="grid grid-cols-3 gap-3">
-            {LANGUAGES.map(({ key, icon, name }) => {
+          <div className="space-y-2">
+            {LANGUAGES.map(({ key, icon, name, sub }) => {
               const isSelected = selectedLanguage === key;
               return (
                 <button
                   key={key}
+                  type="button"
                   onClick={() => setSelectedLanguage(key)}
-                  className="rounded-xl py-4 cursor-pointer transition-all duration-150"
-                  style={{
-                    background: isSelected ? COLORS.accent : COLORS.surface,
-                    border: `2px solid ${isSelected ? COLORS.accent : COLORS.border}`,
-                    color: isSelected ? COLORS.accentDark : COLORS.text,
-                  }}
+                  className={`flex w-full items-center justify-between rounded-2xl bg-white px-5 py-3.5 text-left transition-all ${
+                    isSelected
+                      ? "border-2 border-blue-600 shadow-md"
+                      : "border-2 border-slate-200 hover:border-slate-300 hover:shadow-sm"
+                  }`}
                 >
-                  <div className="text-2xl mb-1">{icon}</div>
-                  <div className="text-sm font-semibold">{name}</div>
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={isSelected ? "text-blue-600" : "text-slate-400"}
+                    >
+                      ●
+                    </span>
+                    <span className="text-xl">{icon}</span>
+                    <span className="text-sm font-semibold text-slate-900">
+                      {name}
+                    </span>
+                  </div>
+                  <span
+                    className={`text-xs ${
+                      isSelected
+                        ? "font-bold text-blue-600"
+                        : "text-slate-500"
+                    }`}
+                  >
+                    {sub}
+                  </span>
                 </button>
               );
             })}
@@ -115,14 +95,10 @@ const RankingLobbyScreen = ({ onBack, onStart }) => {
 
         {/* 시작 버튼 */}
         <button
+          type="button"
           onClick={() => onStart(selectedLanguage)}
           disabled={!canStart}
-          className="w-full py-3.5 rounded-lg text-base font-bold transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed enabled:hover:-translate-y-0.5 enabled:hover:brightness-110"
-          style={{
-            background: COLORS.accent,
-            color: COLORS.accentDark,
-            border: "none",
-          }}
+          className="w-full rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 px-5 py-3.5 text-base font-bold text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 disabled:hover:shadow-lg"
         >
           ⚔️ 도전 시작 →
         </button>

@@ -201,30 +201,18 @@ const ResultScreen = ({
         </div>
 
         {/* 액션 버튼 */}
-        <div className="flex gap-3 justify-center">
+        <div className="flex justify-center gap-3">
           <button
+            type="button"
             onClick={onRetry}
-            className="rounded-lg font-bold transition-all hover:brightness-110 hover:-translate-y-0.5"
-            style={{
-              background: COLORS.accent,
-              color: COLORS.accentDark,
-              border: "none",
-              padding: "12px 24px",
-              fontSize: 15,
-            }}
+            className="rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 px-6 py-3 text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl active:scale-95"
           >
             ⚔️ 다시 도전
           </button>
           <button
+            type="button"
             onClick={onBackToModeSelect}
-            className="rounded-lg font-semibold transition-all hover:brightness-110"
-            style={{
-              background: COLORS.surface,
-              color: COLORS.text,
-              border: `1px solid ${COLORS.border}`,
-              padding: "12px 24px",
-              fontSize: 15,
-            }}
+            className="rounded-2xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition-all hover:border-slate-300 hover:bg-slate-50 hover:shadow-md"
           >
             ← 모드 선택으로
           </button>

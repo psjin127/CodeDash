@@ -4,6 +4,7 @@
 // 자동 발동 모델이라 슬롯은 visual cue (사람 게이지 100% 시 ready 강조).
 // 실제 디버프 발동 로직은 3-D-2에서 BattleScreen에 추가됨.
 
+import { COLORS } from "./battleColors";
 import { DEBUFFS } from "./data/battleConstants";
 
 // F1~F4 매핑 순서 (원본 HOTKEY_TO_DEBUFF와 동일)
@@ -14,8 +15,8 @@ const DebuffSlots = ({ ready }) => {
     <div
       className="flex flex-col items-center gap-2 px-4 py-3.5"
       style={{
-        background: "#050810",
-        borderTop: "1px solid rgba(255,255,255,0.05)",
+        background: COLORS.gameBg,
+        borderTop: `1px solid ${COLORS.gameBorder}`,
       }}
     >
       <div className="flex gap-3">
@@ -26,8 +27,8 @@ const DebuffSlots = ({ ready }) => {
               key={id}
               className="rounded-lg text-center"
               style={{
-                background: ready ? "#422006" : "#1e293b",
-                border: `2px solid ${ready ? "#fbbf24" : "transparent"}`,
+                background: ready ? "#78350f" : COLORS.gameSurface, // amber-900 readyglow / slate-800
+                border: `2px solid ${ready ? COLORS.accent : "transparent"}`,
                 padding: "10px 14px",
                 minWidth: 80,
                 opacity: ready ? 1 : 0.5,
@@ -38,7 +39,7 @@ const DebuffSlots = ({ ready }) => {
               <div
                 style={{
                   fontSize: 10,
-                  color: ready ? "#fbbf24" : "#94a3b8",
+                  color: ready ? COLORS.accent : COLORS.gameTextMuted,
                   letterSpacing: "0.04em",
                   fontWeight: ready ? 600 : 400,
                 }}
@@ -51,7 +52,7 @@ const DebuffSlots = ({ ready }) => {
       </div>
       <div
         className="tracking-[0.05em]"
-        style={{ fontSize: 10, color: "#64748b" }}
+        style={{ fontSize: 10, color: COLORS.gameTextDim }}
       >
         {ready
           ? "디버프 발동 준비 완료!"

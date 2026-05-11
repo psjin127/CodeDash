@@ -123,7 +123,7 @@ const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
           <div className="flex items-center gap-2 relative">
             <div
               className="flex-1 h-4 rounded overflow-hidden"
-              style={{ background: COLORS.surface }}
+              style={{ background: COLORS.gameSurface }}
             >
               <div
                 className="h-full"
@@ -147,12 +147,12 @@ const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
 
       {/* 디버프 게이지 (HP 아래, 코드 영역 위 — 원본 .debuff-row 399~414줄) */}
       <div className="flex items-center gap-2 mb-3">
-        <span className="text-[10px]" style={{ color: "#64748b", minWidth: 42 }}>
+        <span className="text-[10px]" style={{ color: COLORS.gameTextDim, minWidth: 42 }}>
           DEBUFF
         </span>
         <div
           className="flex-1 rounded-full overflow-hidden"
-          style={{ height: 6, background: "#1e293b" }}
+          style={{ height: 6, background: COLORS.gameSurface }}
         >
           <div
             className="h-full"
@@ -167,7 +167,7 @@ const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
           className="text-[11px] font-semibold text-right"
           style={{
             minWidth: 56,
-            color: player.debuffGauge >= 100 ? "#a855f7" : "#94a3b8",
+            color: player.debuffGauge >= 100 ? "#a855f7" : COLORS.gameTextMuted,
           }}
         >
           {player.debuffGauge >= 100
@@ -187,13 +187,13 @@ const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
       {/* 통계 — COMBO 실값 + 라벨 칩 (3-C에서 추가). WPM은 ③ 단계에서 실값으로 교체 예정 */}
       <div
         className="mt-3 px-3.5 py-2.5 rounded-md flex items-center justify-between"
-        style={{ background: COLORS.surface }}
+        style={{ background: COLORS.gameSurface }}
       >
         <div className="flex items-center gap-3">
           <div className="flex flex-col">
             <span
               className="text-[9px] tracking-[0.08em]"
-              style={{ color: COLORS.textDim }}
+              style={{ color: COLORS.gameTextDim }}
             >
               COMBO
             </span>
@@ -220,7 +220,7 @@ const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
         <div className="flex flex-col items-end">
           <span
             className="text-[9px] tracking-[0.08em]"
-            style={{ color: COLORS.textDim }}
+            style={{ color: COLORS.gameTextDim }}
           >
             WPM
           </span>

@@ -165,19 +165,12 @@ const RankingResultScreen = ({
         {/* 닉네임 등록 */}
         <form
           onSubmit={handleSubmit}
-          className="rounded-xl p-5 mb-4"
-          style={{
-            background: COLORS.surface,
-            border: `1px solid ${COLORS.border}`,
-          }}
+          className="mb-4 rounded-2xl border border-slate-200 bg-white p-5"
         >
-          <div
-            className="font-semibold mb-3"
-            style={{ color: COLORS.accent, fontSize: 14 }}
-          >
+          <div className="mb-3 text-sm font-semibold text-amber-500">
             🏅 등수표에 등록
           </div>
-          <div className="flex gap-2 items-stretch">
+          <div className="flex items-stretch gap-2">
             <input
               type="text"
               value={nickname}
@@ -188,35 +181,21 @@ const RankingResultScreen = ({
                 if (error) setError("");
               }}
               placeholder="닉네임 (1~6자)"
-              className="flex-1 rounded-lg px-3 py-2 text-sm disabled:opacity-60"
-              style={{
-                background: COLORS.bg,
-                color: COLORS.text,
-                border: `1px solid ${COLORS.border}`,
-                outline: "none",
-              }}
+              className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 transition-colors focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200 disabled:opacity-60"
             />
             <button
               type="submit"
               disabled={registered || !isValid}
-              className="rounded-lg font-bold px-5 transition-all enabled:hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{
-                background: COLORS.accent,
-                color: COLORS.accentDark,
-                border: "none",
-                fontSize: 14,
-              }}
+              className="rounded-xl bg-amber-500 px-5 text-sm font-bold text-white transition-all hover:bg-amber-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-amber-500"
             >
               {registered ? "등록 완료 ✓" : "등록"}
             </button>
           </div>
           {error && (
-            <div style={{ color: "#f87171", fontSize: 12, marginTop: 8 }}>
-              {error}
-            </div>
+            <div className="mt-2 text-xs text-red-500">{error}</div>
           )}
           {!registered && !error && (
-            <div style={{ color: COLORS.textDim, fontSize: 11, marginTop: 8 }}>
+            <div className="mt-2 text-[11px] text-slate-500">
               한글 / 영문 / 숫자 1~6자
             </div>
           )}
@@ -332,30 +311,18 @@ const RankingResultScreen = ({
         </div>
 
         {/* 액션 버튼 */}
-        <div className="flex gap-3 justify-center">
+        <div className="flex justify-center gap-3">
           <button
+            type="button"
             onClick={onRetry}
-            className="rounded-lg font-bold transition-all hover:brightness-110 hover:-translate-y-0.5"
-            style={{
-              background: COLORS.accent,
-              color: COLORS.accentDark,
-              border: "none",
-              padding: "12px 24px",
-              fontSize: 15,
-            }}
+            className="rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 px-6 py-3 text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl active:scale-95"
           >
             ⚔️ 다시 도전
           </button>
           <button
+            type="button"
             onClick={onBackToModeSelect}
-            className="rounded-lg font-semibold transition-all hover:brightness-110"
-            style={{
-              background: COLORS.surface,
-              color: COLORS.text,
-              border: `1px solid ${COLORS.border}`,
-              padding: "12px 24px",
-              fontSize: 15,
-            }}
+            className="rounded-2xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition-all hover:border-slate-300 hover:bg-slate-50 hover:shadow-md"
           >
             ← 모드 선택으로
           </button>

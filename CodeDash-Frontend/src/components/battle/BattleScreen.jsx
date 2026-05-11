@@ -492,7 +492,7 @@ const BattleScreen = ({
   return (
     <div
       className="min-h-screen overflow-x-hidden"
-      style={{ background: COLORS.bg, color: COLORS.text }}
+      style={{ background: COLORS.gameBg, color: COLORS.gameText }}
     >
       {/* 게임 전용 keyframes */}
       <style>{`
@@ -523,12 +523,12 @@ const BattleScreen = ({
         className="px-6 py-3 flex items-center justify-between"
         style={{
           background: "#050810",
-          borderBottom: "1px solid rgba(255,255,255,0.05)",
+          borderBottom: `1px solid ${COLORS.gameBorder}`,
         }}
       >
         <div
           className="flex items-center gap-2 text-[11px] tracking-[0.05em]"
-          style={{ color: COLORS.textMuted }}
+          style={{ color: COLORS.gameTextMuted }}
         >
           <span
             className="inline-block w-2 h-2 rounded-full"
@@ -545,7 +545,7 @@ const BattleScreen = ({
         >
           {formatTimer(game.elapsedSec)}
         </div>
-        <div className="text-[11px]" style={{ color: COLORS.textDim }}>
+        <div className="text-[11px]" style={{ color: COLORS.gameTextDim }}>
           {codeMeta?.title} · {codeMeta?.language}
         </div>
       </div>
@@ -553,7 +553,7 @@ const BattleScreen = ({
       {/* 2분할 패널 */}
       <div
         className="grid grid-cols-2 gap-px"
-        style={{ background: COLORS.surface, minHeight: 600 }}
+        style={{ background: COLORS.gameBorder, minHeight: 600 }}
       >
         <PlayerPanel
           side="you"

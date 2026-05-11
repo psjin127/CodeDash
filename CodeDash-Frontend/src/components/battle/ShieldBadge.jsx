@@ -4,6 +4,7 @@
 // 자체 100ms interval로 카운트다운 (소수 1자리, 매 100ms 갱신).
 
 import { useEffect, useState } from "react";
+import { COLORS } from "./battleColors";
 
 const ShieldBadge = ({ debuffEndsAt }) => {
   const [now, setNow] = useState(() => Date.now());
@@ -21,8 +22,8 @@ const ShieldBadge = ({ debuffEndsAt }) => {
         position: "absolute",
         top: 8,
         right: 12,
-        background: "#fbbf24",
-        color: "#422006",
+        background: COLORS.accent,
+        color: COLORS.accentDark,
         fontSize: 11,
         padding: "3px 10px",
         borderRadius: 4,

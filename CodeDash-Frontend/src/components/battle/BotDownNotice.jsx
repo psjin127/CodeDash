@@ -45,15 +45,15 @@ const BotDownNotice = ({ notice, onDone }) => {
           left: "50%",
           transform: "translateX(-50%) scale(0)",
           zIndex: 80,
-          background: "rgba(0,0,0,0.85)",
+          background: COLORS.surface,
           padding: "24px 48px",
-          borderRadius: 12,
+          borderRadius: 16,
           border: `2px solid ${COLORS.accent}`,
           color: COLORS.accent,
           textAlign: "center",
           pointerEvents: "none",
           animation: `botDownPop ${NOTICE_DURATION_MS}ms ease-out forwards`,
-          boxShadow: `0 0 40px ${COLORS.accent}55`,
+          boxShadow: `0 12px 40px ${COLORS.accent}55, 0 0 80px ${COLORS.accent}33`,
         }}
       >
         <div style={{ fontSize: 56, marginBottom: 8 }}>⚔️</div>

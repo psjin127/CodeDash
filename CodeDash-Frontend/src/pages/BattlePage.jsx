@@ -3,6 +3,7 @@
 // Header는 의도적으로 사용하지 않음 (게임 풀몰입을 위해)
 
 import { useState } from "react";
+import Header from "../components/common/Header";
 import ModeSelectScreen from "../components/battle/ModeSelectScreen";
 import LobbyScreen from "../components/battle/LobbyScreen";
 import RankingLobbyScreen from "../components/battle/RankingLobbyScreen";
@@ -11,6 +12,7 @@ import BattleScreen from "../components/battle/BattleScreen";
 import ResultScreen from "../components/battle/ResultScreen";
 import RankingResultScreen from "../components/battle/RankingResultScreen";
 import BotDownNotice from "../components/battle/BotDownNotice";
+import { COLORS } from "../components/battle/battleColors";
 import {
   BOT_DIFFICULTIES,
   INITIAL_HP,
@@ -24,6 +26,10 @@ import {
 
 // 플레이어 이름 — 추후 로그인 사용자 컨텍스트로 대체 예정 (JWT 인증)
 const PLAYER_NAME = "CodeMaster";
+
+// 사이트 헤더(메뉴 바)를 표시할 화면들 — 게임 진입 전 단계만
+// 실제 게임/결과 화면은 헤더 숨김으로 풀스크린 몰입감 유지
+const SCREENS_WITH_HEADER = ["mode-select", "lobby", "ranking-lobby"];
 
 const BattlePage = () => {
   // 현재 표시할 화면. 'ranking-result', 'rankings-view'는 단계 5에서.
@@ -198,121 +204,137 @@ const BattlePage = () => {
     setScreen("mode-select");
   };
 
-  // 화면 라우팅
-  if (screen === "mode-select") {
-    return <ModeSelectScreen onSelectMode={handleSelectMode} />;
-  }
+  // 화면 라우팅 — 현재 screen에 해당하는 컴포넌트 반환
+  const renderContent = () => {
+    if (screen === "mode-select") {
+      return <ModeSelectScreen onSelectMode={handleSelectMode} />;
+    }
 
-  if (screen === "lobby") {
-    return (
-      <LobbyScreen
-        onBack={handleBackToModeSelect}
-        onStart={handleLobbyStart}
-      />
-    );
-  }
+    if (screen === "lobby") {
+      return (
+        <LobbyScreen
+          onBack={handleBackToModeSelect}
+          onStart={handleLobbyStart}
+        />
+      );
+    }
 
-  if (screen === "ranking-lobby") {
-    return (
-      <RankingLobbyScreen
-        onBack={handleBackToModeSelect}
-        onStart={handleRankingStart}
-      />
-    );
-  }
+    if (screen === "ranking-lobby") {
+      return (
+        <RankingLobbyScreen
+          onBack={handleBackToModeSelect}
+          onStart={handleRankingStart}
+        />
+      );
+    }
 
-  if (screen === "vs-intro") {
-    // 봇 이름: NORMAL은 difficulty 기반, RANKING은 현재 봇 Lv.N
-    const botName =
-      mode === "RANKING" && rankingSession
-        ? `Bot Lv.${rankingSession.currentBotIdx}`
-        : difficulty
-        ? BOT_DIFFICULTIES[difficulty].botName
-        : BOT_DIFFICULTIES.EASY.botName;
-    return (
-      <VsIntroScreen
-        playerName={PLAYER_NAME}
-        botName={botName}
-        onComplete={handleVsIntroComplete}
-      />
-    );
-  }
+    if (screen === "vs-intro") {
+      // 봇 이름: NORMAL은 difficulty 기반, RANKING은 현재 봇 Lv.N
+      const botName =
+        mode === "RANKING" && rankingSession
+          ? `Bot Lv.${rankingSession.currentBotIdx}`
+          : difficulty
+          ? BOT_DIFFICULTIES[difficulty].botName
+          : BOT_DIFFICULTIES.EASY.botName;
+      return (
+        <VsIntroScreen
+          playerName={PLAYER_NAME}
+          botName={botName}
+          onComplete={handleVsIntroComplete}
+        />
+      );
+    }
 
-  if (screen === "battle") {
-    // RANKING: 동적 봇 stats + 누적 사람 HP + remount용 key
-    if (mode === "RANKING" && rankingSession) {
-      const botStats = getRankingBotStats(rankingSession.currentBotIdx);
-      const code = rankingSession.currentCode;
+    if (screen === "battle") {
+      // RANKING: 동적 봇 stats + 누적 사람 HP + remount용 key
+      if (mode === "RANKING" && rankingSession) {
+        const botStats = getRankingBotStats(rankingSession.currentBotIdx);
+        const code = rankingSession.currentCode;
+        return (
+          <BattleScreen
+            key={rankingSession.battleKey}
+            code={code.content}
+            codeMeta={{ title: code.title, language: code.language }}
+            playerName={PLAYER_NAME}
+            botName={botStats.botName}
+            difficulty="EASY" // customBotStats가 우선이라 무시됨
+            customBotStats={botStats}
+            initialYouHp={rankingSession.currentYouHp}
+            initialYouCombo={rankingSession.currentYouCombo}
+            onComplete={handleBattleComplete}
+          />
+        );
+      }
+      // NORMAL (기존 로직)
+      const codeData =
+        BATTLE_CODES.find((c) => c.id === selectedCodeId) || BATTLE_CODES[0];
+      const safeDifficulty = difficulty || "EASY";
       return (
         <BattleScreen
-          key={rankingSession.battleKey}
-          code={code.content}
-          codeMeta={{ title: code.title, language: code.language }}
+          code={codeData.content}
+          codeMeta={{ title: codeData.title, language: codeData.language }}
           playerName={PLAYER_NAME}
-          botName={botStats.botName}
-          difficulty="EASY" // customBotStats가 우선이라 무시됨
-          customBotStats={botStats}
-          initialYouHp={rankingSession.currentYouHp}
-          initialYouCombo={rankingSession.currentYouCombo}
+          botName={BOT_DIFFICULTIES[safeDifficulty].botName}
+          difficulty={safeDifficulty}
           onComplete={handleBattleComplete}
         />
       );
     }
-    // NORMAL (기존 로직)
-    const codeData =
-      BATTLE_CODES.find((c) => c.id === selectedCodeId) || BATTLE_CODES[0];
-    const safeDifficulty = difficulty || "EASY";
-    return (
-      <BattleScreen
-        code={codeData.content}
-        codeMeta={{ title: codeData.title, language: codeData.language }}
-        playerName={PLAYER_NAME}
-        botName={BOT_DIFFICULTIES[safeDifficulty].botName}
-        difficulty={safeDifficulty}
-        onComplete={handleBattleComplete}
-      />
-    );
-  }
 
-  if (screen === "rank-bot-down") {
-    // 검은 배경 + BotDownNotice 1.2초 → onDone에서 setScreen("battle") 자동 전환
-    return (
-      <div className="min-h-screen" style={{ background: "#0a0e1a" }}>
-        <BotDownNotice notice={botDownNotice} onDone={handleBotDownDone} />
-      </div>
-    );
-  }
+    if (screen === "rank-bot-down") {
+      // 어두운 게임 배경 + BotDownNotice 1.2초 → onDone에서 setScreen("battle") 자동 전환
+      return (
+        <div
+          className="min-h-screen"
+          style={{ background: COLORS.gameBg }}
+        >
+          <BotDownNotice notice={botDownNotice} onDone={handleBotDownDone} />
+        </div>
+      );
+    }
 
-  if (screen === "ranking-result") {
-    // 랭킹 모드 결과 화면 (단계 5-2) — 누적 통계 + 닉네임 등록 + localStorage 등수표
-    return (
-      <RankingResultScreen
-        rankingSession={rankingSession}
-        language={language}
-        onRetry={handleRetry}
-        onBackToModeSelect={handleBackToModeSelect}
-      />
-    );
-  }
+    if (screen === "ranking-result") {
+      // 랭킹 모드 결과 화면 (단계 5-2) — 누적 통계 + 닉네임 등록 + localStorage 등수표
+      return (
+        <RankingResultScreen
+          rankingSession={rankingSession}
+          language={language}
+          onRetry={handleRetry}
+          onBackToModeSelect={handleBackToModeSelect}
+        />
+      );
+    }
 
-  if (screen === "result") {
-    // 일반 모드 결과 화면. 랭킹 모드는 단계 5에서 별도 결과 화면 추가 예정.
-    const safeDifficulty = difficulty || "EASY";
-    return (
-      <ResultScreen
-        result={battleResult}
-        finishedBy={finishedBy}
-        stats={battleStats}
-        playerName={PLAYER_NAME}
-        botName={BOT_DIFFICULTIES[safeDifficulty].botName}
-        onRetry={handleRetry}
-        onBackToModeSelect={handleBackToModeSelect}
-      />
-    );
-  }
+    if (screen === "result") {
+      // 일반 모드 결과 화면. 랭킹 모드는 단계 5에서 별도 결과 화면 추가 예정.
+      const safeDifficulty = difficulty || "EASY";
+      return (
+        <ResultScreen
+          result={battleResult}
+          finishedBy={finishedBy}
+          stats={battleStats}
+          playerName={PLAYER_NAME}
+          botName={BOT_DIFFICULTIES[safeDifficulty].botName}
+          onRetry={handleRetry}
+          onBackToModeSelect={handleBackToModeSelect}
+        />
+      );
+    }
 
-  // fallback (논리상 도달 X — screen state는 위 6개 중 하나)
-  return null;
+    // fallback (논리상 도달 X — screen state는 위 8개 중 하나)
+    return null;
+  };
+
+  // 화면별 헤더 표시 분기 — mode-select/lobby/ranking-lobby만 사이트 헤더 표시
+  // 게임 진행/결과 화면은 풀스크린 몰입감 위해 헤더 숨김
+  const showHeader = SCREENS_WITH_HEADER.includes(screen);
+
+  return (
+    <>
+      {showHeader && <Header />}
+      {renderContent()}
+    </>
+  );
 };
 
 export default BattlePage;

@@ -3,6 +3,8 @@
 // 단계 3-B(MVP): correct/current/pending 3가지 상태.
 // 단계 3-D-2: isFogged(blur)/isFrozen(❄️ 오버레이) 추가.
 
+import { COLORS } from "./battleColors";
+
 const COLORS_CHAR = {
   correct: "#4ade80",  // 초록 — 이미 타이핑한 글자
   current: "#fde68a",  // 노랑 — 다음 칠 글자 (밑줄)
@@ -14,7 +16,7 @@ const CodeArea = ({ code, cursor, isFogged = false, isFrozen = false }) => {
     <div
       className="rounded-md p-3.5 font-mono whitespace-pre-wrap min-h-[280px] relative"
       style={{
-        background: "#1e1e1e",
+        background: COLORS.gameSurface,
         fontSize: "14px",
         lineHeight: 1.7,
         wordBreak: "break-all",
