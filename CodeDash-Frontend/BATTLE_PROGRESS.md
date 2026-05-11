@@ -5,7 +5,7 @@
 
 ---
 
-## ✅ 완료된 단계 (0 ~ 5-1)
+## ✅ 완료된 단계 (0 ~ 5-2)
 
 | 단계 | 내용 | 커밋 해시 |
 |---|---|---|
@@ -25,8 +25,9 @@
 | 3-D-3 | 디버프 상호작용 + 봇 AI (SHIELD 감소, FREEZE 차단, debuffUseRate) | `c71f1da` |
 | 4 | 결과 화면 (사람/봇 통계 비교) | `864e1f5` |
 | 5-1 | 랭킹 세션 메커니즘 (봇 연속 처치, BotDownNotice, HP+20 회복, 콤보 유지) | `4463ce0` |
+| 5-2 | 랭킹 결과 화면 + localStorage 등수표 (TOP 10, 닉네임 등록, 본인 강조) | `a4b67e0` |
 
-**현재 상태**: `feature/battle-game` 브랜치, origin보다 **16 commits ahead**, working tree clean. 단계 5-1까지 완료, **push 보류** (조장 확인 후 일괄 push 예정).
+**현재 상태**: `feature/battle-game` 브랜치, origin보다 **18+ commits ahead**, working tree clean. 단계 5-2까지 완료, **push 보류** (조장 확인 후 일괄 push 예정).
 
 ---
 
@@ -43,6 +44,7 @@ src/components/battle/
 ├── BotDownNotice.jsx      — 봇 처치 알림 (랭킹 모드, 노란 톤, 1.2초)
 ├── ShieldBadge.jsx        — 패널 우측 상단 카운트다운
 ├── ResultScreen.jsx       — 결과 화면 (VERDICT + 6종 stat 비교 + 액션)
+├── RankingResultScreen.jsx — 랭킹 결과 (hero + 5종 stat + 닉네임 + 등수표 TOP 10)
 ├── battleHelpers.js       — getComboInfo, calculateCorrectDamage, calculateWpm,
 │                            chooseSmartDebuff, calculateAccuracy, formatBattleDuration
 ├── battleColors.js        — 다크 테마 색상 팔레트
@@ -54,8 +56,11 @@ src/components/battle/
     ├── battleConstants.js — INITIAL_HP, COMBO_THRESHOLDS, DEBUFFS, BOT_DIFFICULTIES 등
     └── battleCodes.js     — 언어별 타이핑 코드 풀
 
-src/pages/BattlePage.jsx   — 6개 화면 라우팅 (mode-select, lobby, ranking-lobby,
-                              vs-intro, battle, result)
+src/pages/BattlePage.jsx   — 7개 화면 라우팅 (mode-select, lobby, ranking-lobby,
+                              vs-intro, battle, rank-bot-down, result, ranking-result)
+
+src/utils/
+└── rankingStorage.js     — localStorage 등수표 헬퍼 (5-3 백엔드 마이그레이션 시 폐기 예정)
 ```
 
 ---
@@ -122,50 +127,57 @@ src/pages/BattlePage.jsx   — 6개 화면 라우팅 (mode-select, lobby, rankin
 - M `src/pages/BattlePage.jsx` — 랭킹 분기 + handlers + retry 픽스
 - A `src/components/battle/BotDownNotice.jsx` — 신규 75줄
 
-### 5-2: 랭킹 결과 화면 (프론트엔드만) ⏭️ 다음 단계
+### 5-2: 랭킹 결과 화면 + localStorage 등수표 ✅ 완료 (커밋 `a4b67e0`)
 
-**목표**: 세션 종료 후 누적 통계 표시.
+**범위 변경 (사용자 결정)**: 원래 계획은 등수표 placeholder + 5-3 백엔드 일괄. 사용자 결정 C로 5-2에서 localStorage 등수표 실제 작동, 5-3에서 백엔드 마이그레이션 + localStorage 폐기로 변경.
 
-**작업 파일**:
-- **신규**: `src/components/battle/RankingResultScreen.jsx`
-  - 처치한 봇 수 큰 강조 (`ranking-hero`, 80px 노란색, glow)
-  - 6종 stat: 최고 콤보 / 최고 WPM / 총 타자수 / 정확도 / 플레이 시간 (+ 플레이 시간은 span 2)
-  - 닉네임 등록 + 등수표 placeholder (5-3에서 활성화 예정)
-  - 다시 도전 / 모드 선택 액션 버튼
-- **수정**: `src/pages/BattlePage.jsx`
-  - `screen === "ranking-result"` 분기 추가
+**검증 결과**: 사용자 브라우저 검증 모두 통과 ✅
 
-**검증 체크리스트** (5-2 끝나고):
-- [ ] 사람 HP 0 후 1.5초 지연 후 RankingResultScreen 표시
-- [ ] 처치한 봇 수가 정확히 표시
-- [ ] 누적 통계 (최고 콤보, 최고 WPM, 총 타자수, 정확도, 플레이 시간) 정확
-- [ ] 닉네임/등수표 placeholder 표시
-- [ ] 다시 도전 → 새 세션 시작 (모든 누적 0으로 초기화)
-- [ ] 모드 선택으로 → mode-select 화면
+**확정된 결정사항**:
+- 등수표 = localStorage 기반 (`battle.rankings`), 5-3에서 백엔드로 마이그레이션 후 폐기
+- 정렬: `botsKilled` 내림 → 동률 시 `peakWpm` 내림 (BATTLE_GAME.md 명시)
+- 표시: 언어 통합 TOP 10 (언어는 컬럼으로 표시)
+- 닉네임: 1~6자, 한글(가~힣)+영문+숫자, 정규식 `/^[가-힣a-zA-Z0-9]{1,6}$/`
+- 한 세션 1회 등록 (등록 후 버튼 disabled + "등록 완료 ✓")
+- 다음 세션 자동 입력: `battle.lastNickname`에 마지막 닉네임 저장
+- 본인 행 강조: 등록 직후 영구 노란 배경 (페이드 X)
+- stat 레이아웃: 처치 봇 수 80px 노란 hero + 5종 stat 2x3 grid (시간 span 2 풀폭)
+- peakWpm 계산: 5-1 방식 유지 (한 판 종료 시점 비교)
 
-### 5-3: 닉네임 등록 + 등수표 — ⚠️ 백엔드 연동 (Level 3 멈춤)
+**작업한 파일** (커밋 `a4b67e0`, +447/-6):
+- A `src/utils/rankingStorage.js` — `loadRankings`/`saveRanking`/`getLastNickname`/`setLastNickname`
+- A `src/components/battle/RankingResultScreen.jsx` — hero + stat + 닉네임 + 등수표 + 액션
+- M `src/pages/BattlePage.jsx` — `ranking-result` 분기 + `setScreen` 교체 + console.log 제거
 
-**목표**: 세션 결과를 백엔드에 저장하고 통합 등수표 조회.
+### 5-3: 닉네임 등록 + 등수표 — ⚠️ 백엔드 연동 ⏭️ 다음 단계 (Level 3 자동 복귀)
+
+**목표**: 세션 결과를 백엔드에 저장하고 통합 등수표 조회. localStorage 등수표 폐기 + 마이그레이션.
+
+**5-2에서 자동 해소된 결정사항** (그대로 백엔드 spec에 반영):
+- ✅ 등수표 = 언어 통합 TOP 10
+- ✅ 정렬: `botsKilled` desc → 동률 시 `peakWpm` desc
+- ✅ 닉네임 정책: 1~6자, 한글/영문/숫자 (`/^[가-힣a-zA-Z0-9]{1,6}$/`)
+- ✅ 항목 필드: `nickname`, `language`, `botsKilled`, `peakCombo`, `peakWpm`, `totalKeystrokes`, `accuracy`, `duration`, `timestamp`
 
 **예상 작업**:
 - **백엔드 (`CodeDash-Backend`)**: 
   - `POST /api/ranking` — 닉네임 + 통계 저장
-  - `GET /api/rankings?language=...` — 언어별 상위 N명 조회
-  - DB 모델 (User 또는 Guest 닉네임 기반, score 계산 로직)
-- **프론트엔드**:
-  - 닉네임 입력 UI 활성화 (이메일/JWT 사용자명 자동 입력 또는 게스트 닉네임)
-  - axios로 결과 POST
-  - 등수표 fetch + 사용자 등수 강조 표시
-  - 점수 산정 공식 결정 (botsKilled × W1 + peakCombo × W2 + peakWpm × W3 + accuracy × W4 ?)
+  - `GET /api/rankings` — TOP 10 조회 (언어 통합)
+  - DB 모델 (`BattleRanking`: 위 9개 필드 + id)
+- **프론트엔드 마이그레이션**:
+  - `RankingResultScreen.jsx`의 `saveRanking`/`loadRankings` → axios 호출로 교체
+  - `src/utils/rankingStorage.js` 폐기 (또는 백엔드 호출 wrapper로 변경)
+  - 등록 시 사용자 등수 강조 (백엔드가 등수 같이 응답해주거나 클라이언트에서 계산)
+  - 기존 localStorage 데이터 처리 (이전: 1회 자동 마이그레이션 / 무시 / 토글)
 
-**5-3 결정 사항**:
-- [ ] 점수 산정 공식 (어떤 weight로 합산?)
-- [ ] 닉네임은 JWT 사용자명 자동? 게스트도 허용?
-- [ ] 등수표는 언어별 분리? 통합?
-- [ ] 등수표 표시 인원 (Top 10? Top 100?)
-- [ ] 백엔드 API 스펙 합의 (URL, 요청/응답 schema)
-- [ ] DB 스키마 (랭킹 테이블 필드)
-- [ ] 점수 동률 시 정렬 기준 (최근순? botsKilled 우선?)
+**남은 5-3 결정 사항**:
+- [ ] 닉네임은 JWT 사용자명 자동 사용? 게스트 닉네임 허용?
+- [ ] 백엔드 API 스펙 (URL, 요청/응답 schema 합의)
+- [ ] DB 스키마 (랭킹 테이블 필드, 인덱스)
+- [ ] 점수 동률 시 추가 정렬 기준 (최근순? accuracy?)
+- [ ] localStorage 기존 데이터 마이그레이션 전략 (1회 자동 push / 무시 / "이전 기록 가져오기" 버튼)
+- [ ] 등록 후 "내 등수" 강조 표시 방식 (TOP 10 안에 들면 그 행 / 밖이면 별도 행)
+- [ ] 점수 계산 로직 — 정렬 기준은 정해졌으나 합산 점수가 따로 필요한지 (예: 점수 = `botsKilled × 100 + peakWpm`)
 
 ---
 
@@ -185,14 +197,14 @@ src/pages/BattlePage.jsx   — 6개 화면 라우팅 (mode-select, lobby, rankin
 프로젝트 루트의 BATTLE_PROGRESS.md 읽고 현재 상황 파악해줘.
 
 기억해야 할 것:
-- 단계 0~5-1 완료 (커밋 4463ce0까지)
-- feature/battle-game 브랜치, origin보다 16+ commits ahead (push 보류 — 조장 확인 후 일괄 push 예정)
+- 단계 0~5-2 완료 (커밋 a4b67e0까지)
+- feature/battle-game 브랜치, origin보다 18+ commits ahead (push 보류 — 조장 확인 후 일괄 push 예정)
 - Level 4 자율 권한 활성 (battle-level4-temporary.md 메모리)
-- 다음은 단계 5-2 (랭킹 결과 화면, 프론트엔드만)
-- 5-3은 백엔드 연동이라 그 시점에 Level 3로 자동 복귀
+- 다음은 단계 5-3 (백엔드 연동) — 진입 시점에 Level 3로 자동 복귀
+- 5-3 시작 전 결정사항이 BATTLE_PROGRESS.md "남은 5-3 결정 사항" 섹션에 정리돼있음
 
 먼저 git status로 working tree 깨끗한지 확인하고,
-단계 5-2 작업 계획 짧게 다시 보여준 다음 진행 시작해줘.
+단계 5-3 진행 여부와 결정사항 검토부터 시작해줘.
 ```
 
 ---
@@ -213,7 +225,7 @@ src/pages/BattlePage.jsx   — 6개 화면 라우팅 (mode-select, lobby, rankin
 - ⚠️ **팀원 작업과 충돌 위험** — main에 다른 변경이 들어왔을 때 rebase 필요할 수 있음
 
 ### 추천
-- 캡스톤 협업 + 16+ commits ahead = **push 추천** (백업 + 공유 가치 큼)
+- 캡스톤 협업 + 18+ commits ahead = **push 추천** (백업 + 공유 가치 큼)
 - 단, 팀에 "feature/battle-game은 아직 작업 중, 머지 X" 공지 필수
 - rebase 필요성 작음 — 의미 단위로 잘 나눠진 커밋이라 그대로 PR 가능
 
