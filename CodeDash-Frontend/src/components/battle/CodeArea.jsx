@@ -1,6 +1,7 @@
 // CodeDash Battle - 코드 영역 (char별 렌더링)
-// 원본: codedash_battle_demo_7.html (renderCode 함수 2211~2229줄, .code-area CSS 416~445줄)
-// 단계 3-B(MVP): correct/current/pending 3가지 상태만. 디버프 효과(fog/frozen)는 단계 3-D에서 추가.
+// 원본: codedash_battle_demo_7.html (renderCode 2211~2229, .code-area CSS 416~445, .frozen 430~438)
+// 단계 3-B(MVP): correct/current/pending 3가지 상태.
+// 단계 3-D-2: isFogged(blur)/isFrozen(❄️ 오버레이) 추가.
 
 const COLORS_CHAR = {
   correct: "#4ade80",  // 초록 — 이미 타이핑한 글자
@@ -8,15 +9,17 @@ const COLORS_CHAR = {
   pending: "#64748b",  // 회색 — 아직 안 친 글자
 };
 
-const CodeArea = ({ code, cursor }) => {
+const CodeArea = ({ code, cursor, isFogged = false, isFrozen = false }) => {
   return (
     <div
-      className="rounded-md p-3.5 font-mono whitespace-pre-wrap min-h-[280px]"
+      className="rounded-md p-3.5 font-mono whitespace-pre-wrap min-h-[280px] relative"
       style={{
         background: "#1e1e1e",
         fontSize: "14px",
         lineHeight: 1.7,
         wordBreak: "break-all",
+        filter: isFogged ? "blur(2.5px)" : undefined,
+        transition: "filter 0.2s",
       }}
     >
       {code.split("").map((ch, i) => {
@@ -37,6 +40,26 @@ const CodeArea = ({ code, cursor }) => {
           </span>
         );
       })}
+      {isFrozen && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "rgba(56, 189, 248, 0.15)",
+            backdropFilter: "blur(1px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 32,
+            fontWeight: 900,
+            color: "#38bdf8",
+            borderRadius: 6,
+            pointerEvents: "none",
+          }}
+        >
+          ❄️ 빙결!
+        </div>
+      )}
     </div>
   );
 };

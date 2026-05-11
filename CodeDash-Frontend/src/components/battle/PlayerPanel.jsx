@@ -172,7 +172,12 @@ const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
       </div>
 
       {/* 코드 영역 */}
-      <CodeArea code={code} cursor={player.cursor} />
+      <CodeArea
+        code={code}
+        cursor={player.cursor}
+        isFogged={player.isFogged}
+        isFrozen={player.isFrozen}
+      />
 
       {/* 통계 — COMBO 실값 + 라벨 칩 (3-C에서 추가). WPM은 ③ 단계에서 실값으로 교체 예정 */}
       <div

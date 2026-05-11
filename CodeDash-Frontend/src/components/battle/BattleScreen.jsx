@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { COLORS } from "./battleColors";
 import PlayerPanel from "./PlayerPanel";
 import DebuffSlots from "./DebuffSlots";
+import DebuffNotice from "./DebuffNotice";
 import {
   BOT_DIFFICULTIES,
   INITIAL_HP,
@@ -16,8 +17,9 @@ import {
   HEAL_AMOUNT,
   DEBUFF_GAUGE_MAX,
   DEBUFF_GAUGE_PER_COMBO,
+  DEBUFFS,
 } from "./data/battleConstants";
-import { calculateCorrectDamage } from "./battleHelpers";
+import { calculateCorrectDamage, chooseSmartDebuff } from "./battleHelpers";
 
 // 오타 시 디버프 게이지 감소량 (원본 demo.html 2364줄: MAX/3)
 const DEBUFF_GAUGE_MISTAKE_PENALTY = DEBUFF_GAUGE_MAX / 3;
@@ -97,6 +99,11 @@ const createInitialPlayer = () => ({
   combo: 0,
   maxCombo: 0,
   debuffGauge: 0,         // 0~100, 정타 시 +2.5 / 오타 시 -33
+  activeDebuff: null,     // 'SHIELD' | null — 자기 자신에게 활성 중인 디버프 (현재 SHIELD만)
+  debuffEndsAt: 0,        // SHIELD 종료 시점 (Date.now() 기준 ms)
+  isFogged: false,        // FOG (안개) — 적이 나에게 적용
+  isFrozen: false,        // FREEZE (빙결) — 적이 나에게 적용
+  debuffsUsed: 0,         // 발동 횟수 통계
   startTime: Date.now(),
   finishedCode: false,
 });
@@ -123,6 +130,13 @@ const BattleScreen = ({
   // onComplete를 ref로 보관 — 부모가 useCallback 안 써도 useEffect 무한 실행 방지
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+
+  // ===== 디버프 발동 알림 popup state (단계 3-D-2) =====
+  const [notice, setNotice] = useState(null); // { id, debuff } | null
+  const noticeIdRef = useRef(0);
+
+  // 디버프 자동 해제 타이머 모음 (unmount 시 일괄 cleanup)
+  const debuffTimeoutsRef = useRef([]);
 
   // ===== 입력 처리 (사람/봇 공통 로직) =====
   // setGame 콜백 안에서 모든 계산을 처리해 stale state 문제 방지
@@ -179,6 +193,84 @@ const BattleScreen = ({
       };
       return applyEndIfNeeded(next, side);
     });
+  };
+
+  // ===== 디버프 발동 (caster가 발동, target에게 효과 적용) =====
+  // 원본 demo.html applyDebuff 2392~2440줄
+  // SHIELD는 caster 자신, 나머지는 opponent에게 적용
+  const applyDebuff = (casterSide, debuffId) => {
+    const debuff = DEBUFFS[debuffId];
+    const targetSide =
+      debuffId === "SHIELD"
+        ? casterSide
+        : casterSide === "you"
+        ? "bot"
+        : "you";
+
+    // 화면 중앙 알림 표시 (id 변경으로 새 popup 트리거)
+    setNotice({ id: ++noticeIdRef.current, debuff });
+
+    // state 즉시 변경 (게이지 0, 사용 횟수++, 효과 적용)
+    setGame((prev) => {
+      if (prev.finished) return prev;
+      const newCaster = {
+        ...prev[casterSide],
+        debuffGauge: 0,
+        debuffsUsed: prev[casterSide].debuffsUsed + 1,
+      };
+      const next = { ...prev, [casterSide]: newCaster };
+
+      if (debuffId === "STRIKE") {
+        // 즉시 데미지 (DamageText는 PlayerPanel이 hp delta로 자동 표시)
+        const target = prev[targetSide];
+        next[targetSide] = {
+          ...target,
+          hp: Math.max(0, target.hp - debuff.instantDamage),
+        };
+        // STRIKE로 hp 0 가능 → 종료 판정 (caster 행동으로 기록)
+        return applyEndIfNeeded(next, casterSide);
+      }
+      if (debuffId === "FOG") {
+        next[targetSide] = { ...prev[targetSide], isFogged: true };
+        return next;
+      }
+      if (debuffId === "FREEZE") {
+        next[targetSide] = { ...prev[targetSide], isFrozen: true };
+        return next;
+      }
+      if (debuffId === "SHIELD") {
+        next[casterSide] = {
+          ...newCaster,
+          activeDebuff: "SHIELD",
+          debuffEndsAt: Date.now() + debuff.duration,
+        };
+        return next;
+      }
+      return next;
+    });
+
+    // 자동 해제 타이머 (FOG/FREEZE/SHIELD — STRIKE는 즉발이라 X)
+    if (debuff.duration > 0) {
+      const tid = setTimeout(() => {
+        setGame((prev) => {
+          if (prev.finished) return prev;
+          const next = { ...prev };
+          if (debuffId === "FOG") {
+            next[targetSide] = { ...prev[targetSide], isFogged: false };
+          } else if (debuffId === "FREEZE") {
+            next[targetSide] = { ...prev[targetSide], isFrozen: false };
+          } else if (debuffId === "SHIELD") {
+            next[casterSide] = {
+              ...prev[casterSide],
+              activeDebuff: null,
+              debuffEndsAt: 0,
+            };
+          }
+          return next;
+        });
+      }, debuff.duration);
+      debuffTimeoutsRef.current.push(tid);
+    }
   };
 
   // ===== 키보드 이벤트 등록 (window) =====
@@ -285,6 +377,37 @@ const BattleScreen = ({
     return () => clearTimeout(timerId);
   }, [game.finished, difficulty, code]);
 
+  // ===== 디버프 자동 발동 (게이지 100% & 활성 디버프 없음) =====
+  // 사람·봇 양쪽 동시 체크. applyDebuff → setGame → debuffGauge=0 → 조건 false → 무한 루프 X
+  // 봇 확률(debuffUseRate)·전략(random/smart) 적용은 단계 3-D-3에서.
+  useEffect(() => {
+    if (game.finished) return;
+    for (const side of ["you", "bot"]) {
+      const p = game[side];
+      if (p.debuffGauge >= DEBUFF_GAUGE_MAX && !p.activeDebuff) {
+        const opp = side === "you" ? "bot" : "you";
+        const id = chooseSmartDebuff(p.hp, game[opp].hp);
+        applyDebuff(side, id);
+      }
+    }
+    // applyDebuff는 함수 본체 정의라 의존성에서 제외 (eslint-disable 필요 시 추가)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    game.you.debuffGauge,
+    game.bot.debuffGauge,
+    game.you.activeDebuff,
+    game.bot.activeDebuff,
+    game.finished,
+  ]);
+
+  // ===== unmount 시 디버프 자동 해제 타이머 일괄 정리 =====
+  useEffect(() => {
+    return () => {
+      debuffTimeoutsRef.current.forEach(clearTimeout);
+      debuffTimeoutsRef.current = [];
+    };
+  }, []);
+
   // ===== 종료 → 800ms 후 onComplete =====
   useEffect(() => {
     if (!game.finished) return;
@@ -314,6 +437,12 @@ const BattleScreen = ({
           0%   { transform: translateY(0)    scale(0.7);  opacity: 0; }
           20%  { transform: translateY(-8px) scale(1.15); opacity: 1; }
           100% { transform: translateY(-32px) scale(1);   opacity: 0; }
+        }
+        @keyframes battleNoticePop {
+          0%   { transform: translateX(-50%) scale(0);   opacity: 0; }
+          20%  { transform: translateX(-50%) scale(1.1); opacity: 1; }
+          80%  { transform: translateX(-50%) scale(1);   opacity: 1; }
+          100% { transform: translateX(-50%) scale(0.9); opacity: 0; }
         }
       `}</style>
 
@@ -372,6 +501,9 @@ const BattleScreen = ({
 
       {/* 디버프 슬롯 (사람 게이지 100% 시 ready 강조) */}
       <DebuffSlots ready={game.you.debuffGauge >= DEBUFF_GAUGE_MAX} />
+
+      {/* 디버프 발동 알림 popup (화면 중앙, 1초) */}
+      <DebuffNotice notice={notice} />
     </div>
   );
 };

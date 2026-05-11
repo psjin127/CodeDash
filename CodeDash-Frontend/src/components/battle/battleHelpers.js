@@ -35,3 +35,15 @@ export const calculateWpm = (correctCount, elapsedSec) => {
   const elapsedMin = elapsedSec / 60;
   return Math.round((correctCount / 5) / elapsedMin);
 };
+
+// 디버프 자동 선택 — 원본 demo.html chooseSmartDebuff 2497~2510줄
+//   1순위: 상대 HP < 12 → STRIKE 마무리
+//   2순위: 내 HP < 30 → SHIELD 방어
+//   3순위: FOG/FREEZE/SHIELD 중 랜덤 (강타 제외)
+// 사람과 봇이 동일하게 사용. 봇의 random 전략은 BattleScreen에서 별도 분기.
+export const chooseSmartDebuff = (meHp, opponentHp) => {
+  if (opponentHp < 12) return "STRIKE";
+  if (meHp < 30) return "SHIELD";
+  const pool = ["FOG", "FREEZE", "SHIELD"];
+  return pool[Math.floor(Math.random() * pool.length)];
+};
