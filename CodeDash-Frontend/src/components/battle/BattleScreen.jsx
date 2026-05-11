@@ -7,14 +7,20 @@
 import { useEffect, useRef, useState } from "react";
 import { COLORS } from "./battleColors";
 import PlayerPanel from "./PlayerPanel";
+import DebuffSlots from "./DebuffSlots";
 import {
   BOT_DIFFICULTIES,
   INITIAL_HP,
   MISTAKE_DAMAGE,
   HEAL_INTERVAL,
   HEAL_AMOUNT,
+  DEBUFF_GAUGE_MAX,
+  DEBUFF_GAUGE_PER_COMBO,
 } from "./data/battleConstants";
 import { calculateCorrectDamage } from "./battleHelpers";
+
+// 오타 시 디버프 게이지 감소량 (원본 demo.html 2364줄: MAX/3)
+const DEBUFF_GAUGE_MISTAKE_PENALTY = DEBUFF_GAUGE_MAX / 3;
 
 // 봇 WPM → 1글자 입력 간격 (ms)
 const wpmToInterval = (wpm) => 1000 / ((wpm * 5) / 60);
@@ -90,6 +96,7 @@ const createInitialPlayer = () => ({
   totalKeys: 0,
   combo: 0,
   maxCombo: 0,
+  debuffGauge: 0,         // 0~100, 정타 시 +2.5 / 오타 시 -33
   startTime: Date.now(),
   finishedCode: false,
 });
@@ -149,6 +156,9 @@ const BattleScreen = ({
         totalKeys: player.totalKeys + 1,
         combo: newCombo,
         maxCombo: Math.max(player.maxCombo, newCombo),
+        debuffGauge: judgement.isCorrect
+          ? Math.min(DEBUFF_GAUGE_MAX, player.debuffGauge + DEBUFF_GAUGE_PER_COMBO)
+          : Math.max(0, player.debuffGauge - DEBUFF_GAUGE_MISTAKE_PENALTY),
         hp: judgement.isCorrect
           ? healed
             ? Math.min(INITIAL_HP, player.hp + HEAL_AMOUNT)
@@ -249,6 +259,9 @@ const BattleScreen = ({
           totalKeys: prev.bot.totalKeys + 1,
           combo: newCombo,
           maxCombo: Math.max(prev.bot.maxCombo, newCombo),
+          debuffGauge: judgement.isCorrect
+            ? Math.min(DEBUFF_GAUGE_MAX, prev.bot.debuffGauge + DEBUFF_GAUGE_PER_COMBO)
+            : Math.max(0, prev.bot.debuffGauge - DEBUFF_GAUGE_MISTAKE_PENALTY),
           hp: judgement.isCorrect
             ? healed
               ? Math.min(INITIAL_HP, prev.bot.hp + HEAL_AMOUNT)
@@ -356,6 +369,9 @@ const BattleScreen = ({
           elapsedSec={game.elapsedSec}
         />
       </div>
+
+      {/* 디버프 슬롯 (사람 게이지 100% 시 ready 강조) */}
+      <DebuffSlots ready={game.you.debuffGauge >= DEBUFF_GAUGE_MAX} />
     </div>
   );
 };

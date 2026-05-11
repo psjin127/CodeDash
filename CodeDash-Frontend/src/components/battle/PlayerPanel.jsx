@@ -140,6 +140,37 @@ const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
         </div>
       </div>
 
+      {/* 디버프 게이지 (HP 아래, 코드 영역 위 — 원본 .debuff-row 399~414줄) */}
+      <div className="flex items-center gap-2 mb-3">
+        <span className="text-[10px]" style={{ color: "#64748b", minWidth: 42 }}>
+          DEBUFF
+        </span>
+        <div
+          className="flex-1 rounded-full overflow-hidden"
+          style={{ height: 6, background: "#1e293b" }}
+        >
+          <div
+            className="h-full"
+            style={{
+              width: `${Math.max(0, Math.min(100, player.debuffGauge))}%`,
+              background: "#a855f7",
+              transition: "width 0.2s",
+            }}
+          />
+        </div>
+        <span
+          className="text-[11px] font-semibold text-right"
+          style={{
+            minWidth: 56,
+            color: player.debuffGauge >= 100 ? "#a855f7" : "#94a3b8",
+          }}
+        >
+          {player.debuffGauge >= 100
+            ? "READY!"
+            : `${Math.round(player.debuffGauge)}%`}
+        </span>
+      </div>
+
       {/* 코드 영역 */}
       <CodeArea code={code} cursor={player.cursor} />
 
