@@ -47,3 +47,54 @@ export const getRankings = async (language, limit = 10) => {
   const response = await axiosInstance.get("/battle/rankings", { params });
   return response.data.map(normalizeRanking);
 };
+
+
+// ===== 단계 5-4: 마이페이지 배틀 섹션 =====
+
+// snake_case → camelCase 정규화 (기존 normalizeRanking과 동일 패턴)
+const normalizeMyStats = (s) => ({
+  totalChallenges: s.total_challenges,
+  maxBotsDefeated: s.max_bots_defeated,
+  maxCombo: s.max_combo,
+  maxWpm: s.max_wpm,
+});
+
+const normalizeMyRanking = (r) => ({
+  language: r.language,
+  myRank: r.my_rank,
+  totalPlayers: r.total_players,
+  percentile: r.percentile,
+  bestBotsDefeated: r.best_bots_defeated,
+  bestWpm: r.best_wpm,
+  bestCombo: r.best_combo,
+});
+
+const normalizeMyRecent = (r) => ({
+  id: r.id,
+  language: r.language,
+  botsDefeated: r.bots_defeated,
+  peakWpm: r.peak_wpm,
+  peakCombo: r.peak_combo,
+  createdAt: r.created_at,
+  isPersonalBest: r.is_personal_best,
+});
+
+// 본인 배틀 통계 (GET /battle/my-stats) — JWT 자동 첨부 (axiosInstance 인터셉터)
+export const getMyBattleStats = async () => {
+  const response = await axiosInstance.get("/battle/my-stats");
+  return normalizeMyStats(response.data);
+};
+
+// 본인 언어별 순위 (GET /battle/my-rankings) — 3개 언어 배열 (도전 안 한 언어도 포함, myRank=null)
+export const getMyBattleRankings = async () => {
+  const response = await axiosInstance.get("/battle/my-rankings");
+  return response.data.map(normalizeMyRanking);
+};
+
+// 본인 최근 도전 N개 (GET /battle/my-recent?limit=N) — 기본 5개
+export const getMyRecentBattles = async (limit = 5) => {
+  const response = await axiosInstance.get("/battle/my-recent", {
+    params: { limit },
+  });
+  return response.data.map(normalizeMyRecent);
+};

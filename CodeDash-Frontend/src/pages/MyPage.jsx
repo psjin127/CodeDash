@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { getMyProfile } from "../api/userApi";
 import { getMyRecords, getMyRecordStats } from "../api/recordApi";
 import { getTextDetail } from "../api/practiceApi";
+import BattleSection from "../components/mypage/BattleSection";
 
 const getNumber = (value) => Number(value || 0);
 
@@ -732,6 +733,9 @@ export default function MyPage() {
             </div>
           </div>
         </section>
+
+        {/* 단계 5-4: 배틀 게임 기록 (통계 + 랭킹 위치 + 최근 도전) */}
+        <BattleSection />
       </main>
     </div>
   );
