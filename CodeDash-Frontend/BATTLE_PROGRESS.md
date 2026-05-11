@@ -1,11 +1,11 @@
 # CodeDash Battle 진행 상황
 
-> 마지막 업데이트: 2026-05-11
+> 마지막 업데이트: 2026-05-12 (단계 5-4 완료)
 > 브랜치: `feature/battle-game`
 
 ---
 
-## ✅ 완료된 단계 (0 ~ 5-3, +라우팅·디자인 통합)
+## ✅ 완료된 단계 (0 ~ 5-4, +라우팅·디자인 통합·마이페이지 게임 모드 탭)
 
 | 단계 | 내용 | 커밋 해시 |
 |---|---|---|
@@ -32,8 +32,11 @@
 | 5-3 백엔드 | 배틀 랭킹 백엔드 모델 + API (BattleRanking, POST/GET /battle/rankings) | `f358350` |
 | 5-3 프론트 | 배틀 랭킹 백엔드 연동 (localStorage → API, RankingResultScreen·RankingsModal) | `7e3417f` |
 | 부가 | Practice 페이지 미니게임 카드에서 모드별 직접 진입 가능 | `04f5cfa` |
+| 5-4 백엔드 | 마이페이지 배틀 섹션용 백엔드 API 3개 (my-stats / my-rankings / my-recent) | `3243f36` |
+| 5-4 프론트 | 마이페이지에 배틀 게임 기록 섹션 추가 (BattleSection 신규) | `f2d80c3` |
+| 5-4 통합 | 마이페이지 게임 모드 탭에서만 배틀 섹션 표시 (사이드바 탭 분기) | `8291d8e` |
 
-**현재 상태**: `feature/battle-game` 브랜치, origin보다 **25 commits ahead**, working tree clean. **단계 5-3까지 완료 — 배틀 게임 핵심 기능 100% 완성** ✅. **push 보류** (조장 확인 후 일괄 push 예정).
+**현재 상태**: `feature/battle-game` 브랜치, origin보다 **29 commits ahead**, working tree clean. **단계 5-4까지 완료 — 배틀 게임 + 마이페이지 통합 100% 완성** ✅. **push 보류** (조장 확인 후 일괄 push 예정).
 
 ---
 
@@ -70,7 +73,12 @@ src/pages/BattlePage.jsx   — 8개 화면 라우팅 (mode-select, lobby, rankin
                             + location.state.initialMode 받아 자동 진입 (Practice 카드용)
 
 src/api/
-└── battleApi.js          — 백엔드 랭킹 API (createRanking, getRankings)
+└── battleApi.js          — 배틀 API (createRanking, getRankings,
+                            getMyBattleStats, getMyBattleRankings, getMyRecentBattles)
+
+src/components/mypage/
+└── BattleSection.jsx     — 마이페이지 게임 모드 탭 (통계 4카드 + 랭킹 위치 3행 +
+                            최근 N행, 4분기: loading/error/empty/정상)
 
 src/utils/
 └── rankingStorage.js     — DEPRECATED. 5-3 백엔드 마이그레이션 후 닉네임 hint
@@ -193,71 +201,65 @@ src/utils/
 
 ---
 
-### 5-4 (추가): 마이페이지 배틀 섹션 ⏭️ 다음 작업
+### 5-4: 마이페이지 배틀 섹션 ✅ 완료 (커밋 `3243f36` + `f2d80c3` + `8291d8e`)
 
 **목적**: 마이페이지에서 본인 배틀 기록 + 랭킹 위치 확인. 캡스톤 발표 어필 + 사용자 동기 부여.
 
-**UI 구성** (3개 섹션, 액션 버튼 X — 정보 표시만)
+**검증 결과**: 사용자 브라우저 + Swagger 검증 모두 통과 ✅
 
-섹션 1 — 통계 카드 4개 가로 그리드 (`bg-gray-50` 카드, 데스크탑 4열 / 모바일 2열):
-- 총 도전 횟수 / 최고 처치 봇 / 최고 콤보 / 최고 WPM
+**확정된 결정사항**:
+- 위치: 사이드바 "🎮 게임 모드" 탭 클릭 시 메인 영역에 표시 (직접 표시 X)
+  - 기본 활성 탭: "👤 프로필" (기존 4섹션)
+  - 헤더 제목 동적: "내 통계" / "게임 모드 기록"
+  - 연습 허브/인벤토리는 비활성 (클릭 동작 X)
+- 통계 0건 처리: 빈 상태 안내문만 ("🎮 아직 배틀 도전 기록이 없어요")
+- 랭킹 위치 없는 언어: "참가 없음" 행 흐릿 표시
+- "전체보기" 버튼: 미구현 (5-4 범위 외)
+- is_personal_best 판정: 해당 언어 본인 최고 bots_killed와 일치하면 true
+- 백엔드: BattleRanking 모델 그대로 활용 (모델 변경 0)
 
-섹션 2 — 나의 랭킹 위치 (큰 카드 박스):
-- 언어별 행 3개 (C 파랑 / Python 초록 / Java 주황 좌측 보더)
-- 원형 순위 뱃지: 3등 이내 amber 강조, 4등 이상 회색
-- "상위 N%" + "N 봇 처치" + "WPM N · ×N"
+**작업한 파일**:
+- 백엔드 (커밋 `3243f36`, +176/-3):
+  - M `CodeDash-Backend/schemas.py` — `MyBattleStatsResponse`/`MyLanguageRankingResponse`/`MyRecentRankingResponse`
+  - M `CodeDash-Backend/main.py` — `/battle/my-stats`, `/my-rankings`, `/my-recent` 라우트 + `SUPPORTED_LANGUAGES` 상수 + `distinct/or_/and_` import 추가
+- 프론트 신규 (커밋 `f2d80c3`, +312):
+  - A `src/components/mypage/BattleSection.jsx` — 통계 4카드 + 랭킹 3행 + 최근 N행 (4분기)
+  - M `src/api/battleApi.js` — `getMyBattleStats`/`getMyBattleRankings`/`getMyRecentBattles` 추가
+  - M `src/pages/MyPage.jsx` — BattleSection import + 메인 영역 마지막에 직접 표시 (이후 탭으로 변경)
+- 탭 분기 (커밋 `8291d8e`, +34/-10):
+  - M `src/pages/MyPage.jsx` — `activeTab` state + 사이드바 탭 동작 + 콘텐츠 분기 + 헤더 제목 동적
 
-섹션 3 — 최근 도전 기록 (최근 4~5개):
-- 언어 색상 점 + 언어명 + 상대 시간 (방금 전, 2시간 전 등)
-- 봇 N | WPM N | 최고 기록 뱃지 (있을 시 `bg-green-50`)
-
-**필요한 백엔드 API 3개 신규** (BattleRanking 활용):
-- `GET /battle/my-stats` — 인증 필수, 본인 통계 4종 집계 (total_challenges, max_bots_defeated, max_combo, max_wpm)
-- `GET /battle/my-rankings` — 인증 필수, 언어별 본인 순위 + percentile + 최고 기록 + total_players
-- `GET /battle/my-recent?limit=5` — 인증 필수, 최근 N개 도전 (id, language, bots_defeated, peak_wpm, peak_combo, created_at, is_personal_best)
-
-**프론트엔드 작업**:
-- 신규: `src/components/mypage/BattleSection.jsx`
-- 수정: `src/pages/MyPage.jsx` — BattleSection 통합 (기존 섹션 영향 X)
-- 수정: `src/api/battleApi.js` — `getMyStats`/`getMyRankings`/`getMyRecent` 3개 함수 추가
-
-**Level 3 자율** — 백엔드 작업 사전 확인 필수.
-
-**남은 5-4 결정 사항** (작업 시작 시 확정):
-- [ ] 마이페이지 안의 BattleSection 위치 (상단 / 중단 / 하단)
-- [ ] 통계가 0건일 때 처리 (빈 상태 안내문 vs 카드 그대로 0 표시)
-- [ ] 랭킹 위치 없는 언어 처리 (도전 안 한 언어는 "참가 없음" vs 행 자체 숨김)
-- [ ] 최근 도전 "전체보기" 버튼 동작 (별도 화면 / 모달 / 페이지네이션)
-- [ ] is_personal_best 판정 기준 (해당 언어 최고만 / 전체 최고 / 시간순 최근만)
+**기록된 통계 항목** (BattleRanking 기반 집계):
+- 통계 4종: 총 도전 횟수, 최고 처치 봇, 최고 콤보, 최고 WPM
+- 언어별 순위: my_rank, total_players (distinct user 수), percentile, 최고 기록 3종
+- 최근 N개: 언어, 처치 봇, WPM, 콤보, 생성 시간, is_personal_best
 
 ---
 
 ## 🔧 현재 자율 권한 (메모리 저장됨)
 
 `battle-level4-temporary.md` 메모리:
-- 단계 5-3까지 완료 → **Level 4 자동 종료, Level 3로 복귀** ✅
-- 5-4 마이페이지 작업도 백엔드 포함이라 Level 3 유지
-- 백엔드 파일 수정 사전 확인 필수
-- 자동 종료 조건: 위험·예상 못 한 큰 변경 감지 시
+- 단계 5-4까지 완료 → **모든 배틀 작업 종료, 기본 Level 3 (CLAUDE.md 규칙)** ✅
+- 추가 작업 시 사용자가 자율 권한 별도 지정 필요
+- 자동 종료 조건: 단계 5 전체 완료 (이미 도달)
 
 ---
 
 ## 🔁 다음 세션 복귀 프롬프트 (그대로 복사)
 
 ```
-배틀 게임 작업 이어가자. 
+배틀 게임 작업 마무리 단계. 
 프로젝트 루트의 BATTLE_PROGRESS.md 읽고 현재 상황 파악해줘.
 
 기억해야 할 것:
-- 단계 0~5-3 완료 + 라우팅/디자인 통합 + 미니게임 카드 (커밋 04f5cfa까지)
-- 배틀 게임 핵심 기능 100% 완성 ✅
-- feature/battle-game 브랜치, origin보다 25+ commits ahead (push 보류 — 조장 확인 후 일괄 push 예정)
-- Level 3 자율 (5-3 완료로 Level 4 종료)
-- 다음은 5-4 마이페이지 배틀 섹션 (백엔드 API 3개 + BattleSection.jsx)
-- 5-4 시작 전 결정사항이 BATTLE_PROGRESS.md "남은 5-4 결정 사항" 섹션에 정리돼있음
+- 단계 0~5-4 완료 (커밋 8291d8e까지) — 게임 + 마이페이지 통합 100% 완성 ✅
+- feature/battle-game 브랜치, origin보다 29+ commits ahead (push 보류)
+- Level 3 자율 (CLAUDE.md 기본 규칙) — 단계 5 완료로 Level 4 임시 권한 종료
+- 다음 행동: 조장 확인 + 일괄 push (사용자가 직접 결정·실행)
+- 추가 작업 발생 시 자율 권한 별도 지정
 
 먼저 git status로 working tree 깨끗한지 확인하고,
-단계 5-4 진행 여부와 결정사항 검토부터 시작해줘.
+사용자 지시 대기.
 ```
 
 ---
@@ -278,7 +280,7 @@ src/utils/
 - ⚠️ **팀원 작업과 충돌 위험** — main에 다른 변경이 들어왔을 때 rebase 필요할 수 있음
 
 ### 추천
-- 캡스톤 협업 + 25+ commits ahead + **단계 5-3까지 완료** = **push 강력 추천** (백업 + 공유 + PR 준비)
+- 캡스톤 협업 + 29+ commits ahead + **단계 5-4까지 완료 (게임+마이페이지 통합)** = **push 강력 추천** (백업 + 공유 + PR + 발표 준비)
 - 단, 팀에 "feature/battle-game은 아직 작업 중, 머지 X" 공지 필수
 - rebase 필요성 작음 — 의미 단위로 잘 나눠진 커밋이라 그대로 PR 가능
 
