@@ -3,8 +3,8 @@
 // 데이터: localStorage (loadRankings) → language 필터 → 이미 정렬된 상태
 // 단계 5-3에서 백엔드 마이그레이션 시 fetch로 교체 예정.
 
-import { useEffect, useMemo } from "react";
-import { loadRankings } from "../../utils/rankingStorage";
+import { useEffect, useState } from "react";
+import { getRankings } from "../../api/battleApi";
 
 // 언어 코드 → 표시 라벨 (RankingLobbyScreen LANGUAGES와 동기)
 const LANGUAGE_LABELS = {
@@ -14,10 +14,33 @@ const LANGUAGE_LABELS = {
 };
 
 const RankingsModal = ({ isOpen, onClose, language }) => {
-  // 모달 열려있을 때만 데이터 로드 + 언어 필터 (loadRankings는 이미 정렬됨)
-  const rankings = useMemo(() => {
-    if (!isOpen) return [];
-    return loadRankings().filter((r) => r.language === language);
+  // 단계 5-3: 모달 열릴 때 + language 변경 시 백엔드 API로 fetch
+  const [rankings, setRankings] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  // cancelled 플래그로 빠른 열고닫기/언어 변경 시 race condition 방지
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getRankings(language)
+      .then((data) => {
+        if (!cancelled) setRankings(data);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.error("등수표 로드 실패:", err);
+          setError("등수표를 불러오지 못했습니다.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, language]);
 
   // ESC 키로 닫기
@@ -77,8 +100,19 @@ const RankingsModal = ({ isOpen, onClose, language }) => {
           로컬 저장 · 단계 5-3에서 백엔드 마이그레이션 예정
         </p>
 
-        {/* 빈 상태 또는 테이블 */}
-        {rankings.length === 0 ? (
+        {/* loading / error / 빈 상태 / 테이블 4분기 (단계 5-3 백엔드 fetch) */}
+        {loading ? (
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-16 text-center text-slate-500">
+            <div className="mb-3 text-3xl">⏳</div>
+            <p className="text-sm">등수표를 불러오는 중...</p>
+          </div>
+        ) : error ? (
+          <div className="rounded-2xl border border-dashed border-red-200 bg-red-50 px-6 py-16 text-center text-red-600">
+            <div className="mb-3 text-3xl">⚠️</div>
+            <p className="text-sm font-semibold">{error}</p>
+            <p className="mt-1 text-xs text-red-500">잠시 후 다시 시도해주세요</p>
+          </div>
+        ) : rankings.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-16 text-center">
             <div className="mb-3 text-5xl">🪶</div>
             <p className="text-base font-semibold text-slate-700">

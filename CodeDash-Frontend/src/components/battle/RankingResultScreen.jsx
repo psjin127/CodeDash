@@ -3,15 +3,15 @@
 // 사람 HP 0 도달 시 표시. 누적 통계 + 닉네임 등록 + localStorage 등수표 TOP 10.
 // 단계 5-3에서 백엔드 연동 시 saveRanking → POST 호출로 교체 예정.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { COLORS } from "./battleColors";
 import {
   calculateAccuracy,
   formatBattleDuration,
 } from "./battleHelpers";
+// 단계 5-3: 등수표 데이터는 백엔드 API로. localStorage는 닉네임 hint 용도만 유지.
+import { createRanking, getRankings } from "../../api/battleApi";
 import {
-  loadRankings,
-  saveRanking,
   getLastNickname,
   setLastNickname,
 } from "../../utils/rankingStorage";
@@ -63,37 +63,53 @@ const RankingResultScreen = ({
   // ===== 닉네임 + 등수표 state =====
   const [nickname, setNickname] = useState(() => getLastNickname());
   const [registered, setRegistered] = useState(false);
-  const [rankings, setRankings] = useState(() => loadRankings());
+  const [rankings, setRankings] = useState([]); // 단계 5-3: 백엔드에서 fetch
+  const [submitting, setSubmitting] = useState(false);
   const [registeredId, setRegisteredId] = useState(null); // 본인 행 노란 강조용
   const [error, setError] = useState("");
 
   const isValid = NICKNAME_REGEX.test(nickname);
 
-  const handleSubmit = (e) => {
+  // mount 시 통합 등수표 TOP 10 로드 (language 미지정 → 전체 통합, 5-2 동작과 동일)
+  useEffect(() => {
+    getRankings()
+      .then(setRankings)
+      .catch((err) => console.error("등수표 로드 실패:", err));
+  }, []);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (registered) return;
+    if (registered || submitting) return;
     if (!isValid) {
       setError("닉네임은 한글/영문/숫자 1~6자입니다");
       return;
     }
-    const entry = {
-      id: Date.now(),
-      nickname,
-      language,
-      botsKilled: rankingSession.botsKilled,
-      peakCombo: rankingSession.peakCombo,
-      peakWpm: rankingSession.peakWpm,
-      totalKeystrokes: rankingSession.totalKeystrokes,
-      accuracy,
-      duration: totalSec,
-      timestamp: Date.now(),
-    };
-    const updated = saveRanking(entry);
-    setLastNickname(nickname);
-    setRankings(updated);
-    setRegistered(true);
-    setRegisteredId(entry.id);
-    setError("");
+    setSubmitting(true);
+    try {
+      const entry = {
+        nickname,
+        language,
+        botsKilled: rankingSession.botsKilled,
+        peakCombo: rankingSession.peakCombo,
+        peakWpm: rankingSession.peakWpm,
+        totalKeystrokes: rankingSession.totalKeystrokes,
+        accuracy,
+        duration: totalSec,
+      };
+      const created = await createRanking(entry);
+      setLastNickname(nickname); // 다음 세션 자동 입력 hint 갱신
+      // 등록 후 TOP 10 재조회 → 본인 항목 포함 여부 + 정확한 정렬 반영
+      const updated = await getRankings();
+      setRankings(updated);
+      setRegistered(true);
+      setRegisteredId(created.id);
+      setError("");
+    } catch (err) {
+      const detail = err?.response?.data?.detail;
+      setError(detail || "랭킹 등록에 실패했습니다. 다시 시도해주세요.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -185,10 +201,10 @@ const RankingResultScreen = ({
             />
             <button
               type="submit"
-              disabled={registered || !isValid}
+              disabled={registered || !isValid || submitting}
               className="rounded-xl bg-amber-500 px-5 text-sm font-bold text-white transition-all hover:bg-amber-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-amber-500"
             >
-              {registered ? "등록 완료 ✓" : "등록"}
+              {registered ? "등록 완료 ✓" : submitting ? "등록 중..." : "등록"}
             </button>
           </div>
           {error && (
