@@ -9,6 +9,7 @@ import RankingLobbyScreen from "../components/battle/RankingLobbyScreen";
 import VsIntroScreen from "../components/battle/VsIntroScreen";
 import BattleScreen from "../components/battle/BattleScreen";
 import ResultScreen from "../components/battle/ResultScreen";
+import RankingResultScreen from "../components/battle/RankingResultScreen";
 import BotDownNotice from "../components/battle/BotDownNotice";
 import {
   BOT_DIFFICULTIES,
@@ -117,13 +118,9 @@ const BattlePage = () => {
       };
 
       if (stats.you.hp <= 0) {
-        // 사람 사망 → 세션 종료 (5-2에서 ranking-result 화면으로 업그레이드 예정)
-        console.log("[랭킹 세션 종료]", updatedSession);
+        // 사람 사망 → 세션 종료 → ranking-result 화면 (단계 5-2 정식)
         setRankingSession(updatedSession);
-        setBattleResult(result);
-        setFinishedBy(fBy);
-        setBattleStats(stats);
-        setScreen("result"); // 임시 — 단계 5-2에서 setScreen("ranking-result")로 교체
+        setScreen("ranking-result");
       } else {
         // 사람 생존 → 봇 처치로 간주 → 다음 봇 준비 + BotDown 알림
         const nextBotIdx = rankingSession.currentBotIdx + 1;
@@ -283,6 +280,18 @@ const BattlePage = () => {
       <div className="min-h-screen" style={{ background: "#0a0e1a" }}>
         <BotDownNotice notice={botDownNotice} onDone={handleBotDownDone} />
       </div>
+    );
+  }
+
+  if (screen === "ranking-result") {
+    // 랭킹 모드 결과 화면 (단계 5-2) — 누적 통계 + 닉네임 등록 + localStorage 등수표
+    return (
+      <RankingResultScreen
+        rankingSession={rankingSession}
+        language={language}
+        onRetry={handleRetry}
+        onBackToModeSelect={handleBackToModeSelect}
+      />
     );
   }
 
