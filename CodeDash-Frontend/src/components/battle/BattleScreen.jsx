@@ -341,12 +341,14 @@ const BattleScreen = ({
           playerName={playerName}
           player={game.you}
           code={code}
+          elapsedSec={game.elapsedSec}
         />
         <PlayerPanel
           side="bot"
           playerName={botName}
           player={game.bot}
           code={code}
+          elapsedSec={game.elapsedSec}
         />
       </div>
     </div>

@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { COLORS } from "./battleColors";
 import CodeArea from "./CodeArea";
-import { getComboInfo } from "./battleHelpers";
+import { getComboInfo, calculateWpm } from "./battleHelpers";
 
 const FLASH_CORRECT_MS = 150;
 const FLASH_WRONG_MS = 300;
@@ -21,7 +21,7 @@ const COMBO_COLORS = {
   4: "#ec4899",
 };
 
-const PlayerPanel = ({ side, playerName, player, code }) => {
+const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
   const isYou = side === "you";
   const [flashType, setFlashType] = useState(null); // 'correct' | 'wrong' | null
   const [shakeKey, setShakeKey] = useState(0);
@@ -156,7 +156,9 @@ const PlayerPanel = ({ side, playerName, player, code }) => {
           >
             WPM
           </span>
-          <span className="text-[18px] font-bold leading-none mt-0.5">—</span>
+          <span className="text-[18px] font-bold leading-none mt-0.5">
+            {calculateWpm(player.correctCount, elapsedSec)}
+          </span>
         </div>
       </div>
     </div>
