@@ -1,4 +1,15 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Text, Float, Boolean
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    ForeignKey,
+    DateTime,
+    Text,
+    Float,
+    Boolean,
+    Date,
+    UniqueConstraint,
+)
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from database import Base
@@ -73,6 +84,123 @@ class AIExplanation(Base):
     feedback = Column(Text, nullable=True)
 
     created_at = Column(DateTime, server_default=func.now())
+
+class AttendanceLog(Base):
+        __tablename__ = "attendance_logs"
+
+        id = Column(Integer, primary_key=True, index=True)
+        user_id = Column(
+            Integer,
+            ForeignKey("users.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+    )
+        attendance_date = Column(Date, nullable=False, index=True)
+
+        base_reward = Column(Integer, default=20)
+        streak_count = Column(Integer, default=1)
+        bonus_reward = Column(Integer, default=0)
+        total_reward = Column(Integer, default=20)
+
+        created_at = Column(DateTime, server_default=func.now())
+
+        __table_args__ = (
+            UniqueConstraint("user_id", "attendance_date", name="uq_user_attendance_date"),
+    )
+
+
+class DailyQuest(Base):
+    __tablename__ = "daily_quests"
+
+    id = Column(Integer, primary_key=True, index=True)
+    code = Column(String(50), unique=True, nullable=False)
+    title = Column(String(100), nullable=False)
+    description = Column(Text, nullable=False)
+
+    condition_type = Column(String(50), nullable=False)
+    condition_language = Column(String(30), nullable=True)
+    condition_difficulty = Column(String(30), nullable=True)
+    condition_value = Column(Integer, nullable=True)
+
+    target_value = Column(Integer, default=1)
+    reward_points = Column(Integer, default=0)
+    is_active = Column(Boolean, default=True)
+
+    created_at = Column(DateTime, server_default=func.now())
+
+
+class UserDailyQuest(Base):
+    __tablename__ = "user_daily_quests"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    quest_id = Column(
+        Integer,
+        ForeignKey("daily_quests.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    quest_date = Column(Date, nullable=False, index=True)
+
+    progress = Column(Integer, default=0)
+    completed = Column(Boolean, default=False)
+    reward_claimed = Column(Boolean, default=False)
+
+    created_at = Column(DateTime, server_default=func.now())
+
+    quest = relationship("DailyQuest")
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "quest_id", "quest_date", name="uq_user_daily_quest"),
+    )
+
+
+class Achievement(Base):
+    __tablename__ = "achievements"
+
+    id = Column(Integer, primary_key=True, index=True)
+    code = Column(String(50), unique=True, nullable=False)
+    title = Column(String(100), nullable=False)
+    description = Column(Text, nullable=False)
+
+    condition_type = Column(String(50), nullable=False)
+    condition_value = Column(Integer, nullable=False)
+
+    reward_points = Column(Integer, default=0)
+    is_active = Column(Boolean, default=True)
+
+    created_at = Column(DateTime, server_default=func.now())
+
+
+class UserAchievement(Base):
+    __tablename__ = "user_achievements"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    achievement_id = Column(
+        Integer,
+        ForeignKey("achievements.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    completed = Column(Boolean, default=False)
+    reward_claimed = Column(Boolean, default=False)
+    achieved_at = Column(DateTime, nullable=True)
+
+    achievement = relationship("Achievement")
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "achievement_id", name="uq_user_achievement"),
+    )
 
 
 class BattleRanking(Base):

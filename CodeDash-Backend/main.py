@@ -1,8 +1,10 @@
 import os
 import json
-from datetime import datetime, timedelta
+import random
+from datetime import date, datetime, timedelta, timezone
 from dotenv import load_dotenv
 from google import genai
+from google.genai import types
 
 from fastapi import FastAPI, Depends, HTTPException, status, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,9 +19,9 @@ import schemas
 from database import engine, SessionLocal
 
 
-# 테이블 생성
-# models.Base.metadata.drop_all(bind=engine) 
-models.Base.metadata.create_all(bind=engine)
+
+
+
 
 load_dotenv()
 
@@ -56,6 +58,11 @@ SECRET_KEY = "codedash_super_secret_key"
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 
+KST = timezone(timedelta(hours=9))
+
+
+def get_kst_today() -> date:
+    return datetime.now(KST).date()
 
 # -------------------------
 # DB 세션
@@ -107,17 +114,542 @@ def get_current_user(
 
     return user
 
+def process_attendance_on_login(user: models.User, db: Session):
+    today = get_kst_today()
+    yesterday = today - timedelta(days=1)
+
+    existing = db.query(models.AttendanceLog).filter(
+        models.AttendanceLog.user_id == user.id,
+        models.AttendanceLog.attendance_date == today,
+    ).first()
+
+    if existing:
+        return {
+            "checked": False,
+            "already_checked": True,
+            "total_reward": 0,
+            "streak_count": existing.streak_count,
+            "bonus_reward": existing.bonus_reward,
+            "current_points": user.points,
+        }
+
+    yesterday_log = db.query(models.AttendanceLog).filter(
+        models.AttendanceLog.user_id == user.id,
+        models.AttendanceLog.attendance_date == yesterday,
+    ).first()
+
+    streak_count = yesterday_log.streak_count + 1 if yesterday_log else 1
+
+    base_reward = 20
+    bonus_reward = 0
+
+    if streak_count == 7:
+        bonus_reward = 100
+    elif streak_count == 14:
+        bonus_reward = 250
+    elif streak_count == 30:
+        bonus_reward = 700
+
+    total_reward = base_reward + bonus_reward
+
+    attendance = models.AttendanceLog(
+        user_id=user.id,
+        attendance_date=today,
+        base_reward=base_reward,
+        streak_count=streak_count,
+        bonus_reward=bonus_reward,
+        total_reward=total_reward,
+    )
+
+    user.points += total_reward
+
+    db.add(attendance)
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    db.refresh(attendance)
+
+    return {
+        "checked": True,
+        "already_checked": False,
+        "total_reward": total_reward,
+        "streak_count": streak_count,
+        "bonus_reward": bonus_reward,
+        "current_points": user.points,
+    }
+
+def seed_daily_quests(db: Session):
+    quests = [
+        {
+            "code": "practice_once",
+            "title": "오늘의 연습 시작",
+            "description": "연습모드를 아무 문제나 1회 완료하세요.",
+            "condition_type": "practice_complete",
+            "condition_language": None,
+            "condition_difficulty": None,
+            "condition_value": None,
+            "target_value": 1,
+            "reward_points": 20,
+        },
+        {
+            "code": "practice_three_times",
+            "title": "연습 3회 완료",
+            "description": "연습모드를 총 3회 완료하세요.",
+            "condition_type": "practice_complete",
+            "condition_language": None,
+            "condition_difficulty": None,
+            "condition_value": None,
+            "target_value": 3,
+            "reward_points": 50,
+        },
+        {
+            "code": "practice_c_once",
+            "title": "C언어 연습 완료",
+            "description": "C언어 연습 문제를 1회 완료하세요.",
+            "condition_type": "practice_language",
+            "condition_language": "C",
+            "condition_difficulty": None,
+            "condition_value": None,
+            "target_value": 1,
+            "reward_points": 30,
+        },
+        {
+            "code": "practice_c_hard",
+            "title": "C언어 Hard 도전",
+            "description": "C언어 Hard 난이도 연습을 1회 완료하세요.",
+            "condition_type": "practice_difficulty",
+            "condition_language": "C",
+            "condition_difficulty": "Hard",
+            "condition_value": None,
+            "target_value": 1,
+            "reward_points": 40,
+        },
+        {
+            "code": "practice_python_once",
+            "title": "Python 연습 완료",
+            "description": "Python 연습 문제를 1회 완료하세요.",
+            "condition_type": "practice_language",
+            "condition_language": "Python",
+            "condition_difficulty": None,
+            "condition_value": None,
+            "target_value": 1,
+            "reward_points": 30,
+        },
+        {
+            "code": "practice_java_once",
+            "title": "Java 연습 완료",
+            "description": "Java 연습 문제를 1회 완료하세요.",
+            "condition_type": "practice_language",
+            "condition_language": "Java",
+            "condition_difficulty": None,
+            "condition_value": None,
+            "target_value": 1,
+            "reward_points": 30,
+        },
+        {
+            "code": "accuracy_90",
+            "title": "정확한 타자",
+            "description": "정확도 90% 이상으로 연습을 1회 완료하세요.",
+            "condition_type": "practice_accuracy",
+            "condition_language": None,
+            "condition_difficulty": None,
+            "condition_value": 90,
+            "target_value": 1,
+            "reward_points": 40,
+        },
+        {
+            "code": "accuracy_100",
+            "title": "완벽한 입력",
+            "description": "정확도 100%로 연습을 1회 완료하세요.",
+            "condition_type": "practice_accuracy",
+            "condition_language": None,
+            "condition_difficulty": None,
+            "condition_value": 100,
+            "target_value": 1,
+            "reward_points": 70,
+        },
+        {
+            "code": "wpm_50",
+            "title": "빠른 손가락",
+            "description": "WPM 50 이상으로 연습을 1회 완료하세요.",
+            "condition_type": "practice_wpm",
+            "condition_language": None,
+            "condition_difficulty": None,
+            "condition_value": 50,
+            "target_value": 1,
+            "reward_points": 40,
+        },
+        {
+            "code": "battle_ranking_play",
+            "title": "랭킹 도전",
+            "description": "랭킹모드를 1회 플레이하고 기록을 등록하세요.",
+            "condition_type": "battle_ranking_play",
+            "condition_language": None,
+            "condition_difficulty": None,
+            "condition_value": None,
+            "target_value": 1,
+            "reward_points": 60,
+        },
+    ]
+
+    for quest_data in quests:
+        existing = db.query(models.DailyQuest).filter(
+            models.DailyQuest.code == quest_data["code"]
+        ).first()
+
+        if existing:
+            continue
+
+        db.add(models.DailyQuest(**quest_data))
+
+    db.commit()
+
+def seed_achievements(db: Session):
+    achievements = [
+        {
+            "code": "first_practice",
+            "title": "첫 연습 완료",
+            "description": "연습모드를 처음으로 완료했습니다.",
+            "condition_type": "total_records",
+            "condition_value": 1,
+            "reward_points": 50,
+        },
+        {
+            "code": "accuracy_100_once",
+            "title": "완벽한 입력",
+            "description": "정확도 100%로 연습모드를 완료했습니다.",
+            "condition_type": "accuracy_100_count",
+            "condition_value": 1,
+            "reward_points": 100,
+        },
+        {
+            "code": "accuracy_100_ten",
+            "title": "정확도의 장인",
+            "description": "정확도 100% 연습을 10회 달성했습니다.",
+            "condition_type": "accuracy_100_count",
+            "condition_value": 10,
+            "reward_points": 300,
+        },
+        {
+            "code": "wpm_100",
+            "title": "빠른 타자",
+            "description": "WPM 100 이상을 달성했습니다.",
+            "condition_type": "best_wpm",
+            "condition_value": 100,
+            "reward_points": 100,
+        },
+        {
+            "code": "wpm_150",
+            "title": "속도의 달인",
+            "description": "WPM 150 이상을 달성했습니다.",
+            "condition_type": "best_wpm",
+            "condition_value": 150,
+            "reward_points": 300,
+        },
+        {
+            "code": "wpm_200",
+            "title": "인간 컴파일러",
+            "description": "WPM 200 이상을 달성했습니다.",
+            "condition_type": "best_wpm",
+            "condition_value": 200,
+            "reward_points": 700,
+        },
+        {
+            "code": "first_battle_ranking",
+            "title": "첫 랭킹 도전",
+            "description": "랭킹모드 기록을 처음으로 등록했습니다.",
+            "condition_type": "battle_ranking_count",
+            "condition_value": 1,
+            "reward_points": 100,
+        },
+        {
+            "code": "battle_10_kills",
+            "title": "배틀 마스터",
+            "description": "랭킹모드에서 봇 10마리 이상 처치 기록을 달성했습니다.",
+            "condition_type": "best_bots_killed",
+            "condition_value": 10,
+            "reward_points": 500,
+        },
+    ]
+
+    for achievement_data in achievements:
+        existing = db.query(models.Achievement).filter(
+            models.Achievement.code == achievement_data["code"]
+        ).first()
+
+        if existing:
+            continue
+
+        db.add(models.Achievement(**achievement_data))
+
+    db.commit()
+
+def build_user_daily_quest_response(row: models.UserDailyQuest):
+    quest = row.quest
+
+    return {
+        "id": row.id,
+        "quest_id": quest.id,
+        "code": quest.code,
+        "title": quest.title,
+        "description": quest.description,
+        "progress": row.progress,
+        "target_value": quest.target_value,
+        "completed": row.completed,
+        "reward_claimed": row.reward_claimed,
+        "reward_points": quest.reward_points,
+    }
+
+
+def ensure_today_daily_quests(user_id: int, db: Session):
+    today = get_kst_today()
+
+    existing = (
+        db.query(models.UserDailyQuest)
+        .filter(
+            models.UserDailyQuest.user_id == user_id,
+            models.UserDailyQuest.quest_date == today,
+        )
+        .all()
+    )
+
+    if existing:
+        return existing
+
+    active_quests = (
+        db.query(models.DailyQuest)
+        .filter(models.DailyQuest.is_active == True)
+        .all()
+    )
+
+    if not active_quests:
+        return []
+
+    selected_quests = random.sample(active_quests, k=min(3, len(active_quests)))
+
+    created_rows = []
+
+    for quest in selected_quests:
+        row = models.UserDailyQuest(
+            user_id=user_id,
+            quest_id=quest.id,
+            quest_date=today,
+            progress=0,
+            completed=False,
+            reward_claimed=False,
+        )
+
+        db.add(row)
+        created_rows.append(row)
+
+    db.commit()
+
+    for row in created_rows:
+        db.refresh(row)
+
+    return created_rows
+
+
+def increase_daily_quest_progress(row: models.UserDailyQuest, db: Session):
+    if row.completed:
+        return
+
+    target = row.quest.target_value
+
+    row.progress = min(row.progress + 1, target)
+
+    if row.progress >= target:
+        row.completed = True
+
+    db.add(row)
+
+def update_daily_quests_on_record(
+    user_id: int,
+    record: models.Record,
+    db: Session,
+):
+    today_rows = ensure_today_daily_quests(user_id, db)
+
+    practice_text = db.query(models.PracticeText).filter(
+        models.PracticeText.id == record.text_id
+    ).first()
+
+    if not practice_text:
+        return
+
+    for row in today_rows:
+        quest = row.quest
+
+        if row.completed:
+            continue
+
+        matched = False
+
+        if quest.condition_type == "practice_complete":
+            matched = True
+
+        elif quest.condition_type == "practice_language":
+            matched = practice_text.language == quest.condition_language
+
+        elif quest.condition_type == "practice_difficulty":
+            matched = (
+                practice_text.language == quest.condition_language
+                and practice_text.difficulty == quest.condition_difficulty
+            )
+
+        elif quest.condition_type == "practice_accuracy":
+            matched = record.accuracy >= quest.condition_value
+
+        elif quest.condition_type == "practice_wpm":
+            matched = record.typing_speed >= quest.condition_value
+
+        if matched:
+            increase_daily_quest_progress(row, db)
+
+    db.commit()
+
+def update_daily_quests_on_battle_ranking(user_id: int, db: Session):
+    today_rows = ensure_today_daily_quests(user_id, db)
+
+    for row in today_rows:
+        quest = row.quest
+
+        if row.completed:
+            continue
+
+        if quest.condition_type == "battle_ranking_play":
+            increase_daily_quest_progress(row, db)
+
+    db.commit()
+
+def complete_achievement_if_needed(
+    user_id: int,
+    achievement: models.Achievement,
+    db: Session,
+):
+    existing = (
+        db.query(models.UserAchievement)
+        .filter(
+            models.UserAchievement.user_id == user_id,
+            models.UserAchievement.achievement_id == achievement.id,
+        )
+        .first()
+    )
+
+    if existing:
+        if not existing.completed:
+            existing.completed = True
+            existing.achieved_at = datetime.now(KST)
+            db.add(existing)
+        return
+
+    user_achievement = models.UserAchievement(
+        user_id=user_id,
+        achievement_id=achievement.id,
+        completed=True,
+        reward_claimed=False,
+        achieved_at=datetime.now(KST),
+    )
+
+    db.add(user_achievement)
+
+def check_achievements_on_record(
+    user_id: int,
+    record: models.Record,
+    db: Session,
+):
+    achievements = db.query(models.Achievement).filter(
+        models.Achievement.is_active == True
+    ).all()
+
+    total_records = db.query(func.count(models.Record.id)).filter(
+        models.Record.user_id == user_id
+    ).scalar() or 0
+
+    best_wpm = db.query(func.max(models.Record.typing_speed)).filter(
+        models.Record.user_id == user_id
+    ).scalar() or 0
+
+    accuracy_100_count = db.query(func.count(models.Record.id)).filter(
+        models.Record.user_id == user_id,
+        models.Record.accuracy >= 100,
+    ).scalar() or 0
+
+    for achievement in achievements:
+        matched = False
+
+        if achievement.condition_type == "total_records":
+            matched = total_records >= achievement.condition_value
+
+        elif achievement.condition_type == "best_wpm":
+            matched = best_wpm >= achievement.condition_value
+
+        elif achievement.condition_type == "accuracy_100_count":
+            matched = accuracy_100_count >= achievement.condition_value
+
+        if matched:
+            complete_achievement_if_needed(user_id, achievement, db)
+
+    db.commit()
+
+def check_achievements_on_battle_ranking(
+    user_id: int,
+    ranking: models.BattleRanking,
+    db: Session,
+):
+    achievements = db.query(models.Achievement).filter(
+        models.Achievement.is_active == True
+    ).all()
+
+    battle_ranking_count = db.query(func.count(models.BattleRanking.id)).filter(
+        models.BattleRanking.user_id == user_id
+    ).scalar() or 0
+
+    best_bots_killed = db.query(func.max(models.BattleRanking.bots_killed)).filter(
+        models.BattleRanking.user_id == user_id
+    ).scalar() or 0
+
+    for achievement in achievements:
+        matched = False
+
+        if achievement.condition_type == "battle_ranking_count":
+            matched = battle_ranking_count >= achievement.condition_value
+
+        elif achievement.condition_type == "best_bots_killed":
+            matched = best_bots_killed >= achievement.condition_value
+
+        if matched:
+            complete_achievement_if_needed(user_id, achievement, db)
+
+    db.commit()
+
+
+
 def safe_json_parse(text: str):
+    if not text:
+        raise ValueError("Gemini 응답이 비어 있습니다.")
+
     try:
         return json.loads(text)
     except json.JSONDecodeError:
         cleaned = text.strip()
+
         if cleaned.startswith("```json"):
             cleaned = cleaned.replace("```json", "").replace("```", "").strip()
         elif cleaned.startswith("```"):
             cleaned = cleaned.replace("```", "").strip()
-        return json.loads(cleaned)
 
+        try:
+            return json.loads(cleaned)
+        except json.JSONDecodeError:
+            start = cleaned.find("{")
+            end = cleaned.rfind("}")
+
+            if start != -1 and end != -1 and start < end:
+                json_text = cleaned[start : end + 1]
+                return json.loads(json_text)
+
+            raise
 
 def generate_code_explanation_with_gemini(
     title: str,
@@ -130,12 +662,12 @@ def generate_code_explanation_with_gemini(
     duration: int | None,
 ):
     if not GEMINI_API_KEY:
-        raise HTTPException(status_code=500, detail="GEMINI_API_KEY가 설정되지 않았습니다.")
+        raise Exception("GEMINI_API_KEY가 설정되지 않았습니다.")
 
     prompt = f"""
-너는 초보 개발자를 위한 코드 학습 도우미야.
-아래 코드는 사용자가 CodeDash에서 타자 연습한 코드야.
-사용자가 단순히 코드를 따라 치는 것에서 끝나지 않고, 코드의 의미와 실행 결과를 이해할 수 있도록 쉽게 설명해줘.
+너는 CodeDash의 코드 타자 연습 결과를 설명하는 AI 튜터야.
+
+아래 사용자가 연습한 코드와 타자 기록을 바탕으로 코드 해설을 생성해라.
 
 [사용자 타자 기록]
 - 타자 속도: {typing_speed} WPM
@@ -151,31 +683,53 @@ def generate_code_explanation_with_gemini(
 [코드]
 {content}
 
-[응답 조건]
-1. 대학생 초보 개발자가 이해할 수 있도록 쉽게 설명할 것
-2. 너무 어려운 용어를 사용하지 말 것
-3. 코드 전체가 무엇을 하는지 먼저 설명할 것
-4. 중요한 문법을 정리할 것
-5. 가능하면 줄 단위로 설명할 것
-6. 코드의 예상 실행 결과를 알려줄 것
-7. 사용자의 타자 속도, 정확도, 실수 개수를 바탕으로 짧은 피드백을 제공할 것
-8. 반드시 아래 JSON 형식으로만 응답할 것
+[작성 규칙]
+1. 대학생 초보 개발자가 이해할 수 있도록 쉽게 설명해라.
+2. 코드 전체가 무엇을 하는지 먼저 설명해라.
+3. 중요한 문법을 배열로 정리해라.
+4. 줄별 설명을 배열로 작성해라.
+5. 예상 실행 결과를 작성해라. 명확하지 않으면 null로 작성해라.
+6. 타자 속도, 정확도, 실수 개수를 바탕으로 짧은 피드백을 작성해라.
+7. 반드시 JSON 객체 하나만 반환해라.
+8. 마크다운 코드블록은 절대 사용하지 마라.
 
+반환 JSON 형식:
 {{
- "summary": "코드 전체 설명",
- "key_concepts": ["중요 문법1", "중요 문법2"],
- "line_by_line": ["1번째 줄 설명", "2번째 줄 설명"],
- "expected_output": "예상 실행 결과. 출력값이 명확하지 않으면 null",
- "feedback": "사용자의 타자 기록을 바탕으로 한 짧은 피드백"
+  "summary": "코드 전체 설명",
+  "key_concepts": ["중요 문법1", "중요 문법2"],
+  "line_by_line": ["1번째 줄 설명", "2번째 줄 설명"],
+  "expected_output": "예상 실행 결과 또는 null",
+  "feedback": "사용자의 타자 기록을 바탕으로 한 짧은 피드백"
 }}
 """
 
     response = client.models.generate_content(
         model="gemini-2.5-flash",
         contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json"
+        ),
     )
 
-    return safe_json_parse(response.text)
+    print("Gemini raw response:", response.text)
+
+    result = safe_json_parse(response.text)
+
+    key_concepts = result.get("key_concepts", [])
+    if not isinstance(key_concepts, list):
+        key_concepts = [str(key_concepts)]
+
+    line_by_line = result.get("line_by_line", [])
+    if not isinstance(line_by_line, list):
+        line_by_line = [str(line_by_line)]
+
+    return {
+        "summary": str(result.get("summary", "")),
+        "key_concepts": [str(item) for item in key_concepts],
+        "line_by_line": [str(item) for item in line_by_line],
+        "expected_output": result.get("expected_output"),
+        "feedback": str(result.get("feedback", "")),
+    }
 
 
 def generate_custom_practice_with_gemini(
@@ -188,7 +742,7 @@ def generate_custom_practice_with_gemini(
     total_records: int,
 ):
     if not GEMINI_API_KEY:
-        raise HTTPException(status_code=500, detail="GEMINI_API_KEY가 설정되지 않았습니다.")
+        raise Exception("GEMINI_API_KEY가 설정되지 않았습니다.")
 
     prompt = f"""
 너는 코드 타자 연습 서비스를 위한 맞춤형 코드 생성 AI야.
@@ -213,24 +767,41 @@ def generate_custom_practice_with_gemini(
 5. 파일 삭제, 시스템 명령어, 네트워크 요청, 위험한 코드는 작성하지 말 것
 6. 실행 가능한 코드로 작성할 것
 7. 코드 타자 연습에 적합하게 작성할 것
-8. 반드시 아래 JSON 형식으로만 응답할 것
+8. 반드시 JSON 객체 하나만 반환할 것
+9. 마크다운 코드블록은 절대 사용하지 말 것
 
+반환 JSON 형식:
 {{
- "title": "코드 제목",
- "content": "생성된 코드",
- "language": "{language}",
- "difficulty": "{difficulty}",
- "reason": "이 코드를 추천한 이유",
- "goal": "이 코드로 연습할 수 있는 목표"
+  "title": "코드 제목",
+  "content": "생성된 코드",
+  "language": "{language}",
+  "difficulty": "{difficulty}",
+  "reason": "이 코드를 추천한 이유",
+  "goal": "이 코드로 연습할 수 있는 목표"
 }}
 """
 
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-2.0-flash",
         contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json"
+        ),
     )
 
-    return safe_json_parse(response.text)
+    print("Gemini custom raw response:", response.text)
+
+    result = safe_json_parse(response.text)
+
+    return {
+        "title": str(result.get("title", "AI 맞춤형 연습 코드")),
+        "content": str(result.get("content", "")),
+        "language": str(result.get("language", language)),
+        "difficulty": str(result.get("difficulty", difficulty)),
+        "reason": str(result.get("reason", "사용자의 기록을 바탕으로 생성된 코드입니다.")),
+        "goal": str(result.get("goal", "정확도와 속도를 함께 향상하는 것이 목표입니다.")),
+    }
+
 
 # -------------------------
 # 기본 확인용 API
@@ -300,6 +871,8 @@ def login(
             detail="아이디 또는 비밀번호가 잘못되었습니다."
         )
 
+    attendance_result = process_attendance_on_login(user, db)
+
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
         data={"sub": user.username},
@@ -308,9 +881,10 @@ def login(
 
     return {
         "access_token": access_token,
-        "token_type": "bearer"
+        "token_type": "bearer",
+        "attendance": attendance_result,
+        "points": user.points,
     }
-
 
 # -------------------------
 # User
@@ -395,6 +969,9 @@ def create_record(
     db.add(db_record)
     db.commit()
     db.refresh(db_record)
+
+    update_daily_quests_on_record(current_user.id, db_record, db)
+    check_achievements_on_record(current_user.id, db_record, db)
 
     return db_record
 
@@ -535,9 +1112,10 @@ def explain_record(
             duration=record.duration,
         )
     except Exception as e:
+        print("AI 코드 해설 생성 실패:", repr(e))
         raise HTTPException(
             status_code=500,
-            detail=f"AI 코드 해설 생성 중 오류가 발생했습니다: {str(e)}",
+            detail=f"AI 코드 해설 생성 실패: {repr(e)}",
         )
 
     ai_explanation = models.AIExplanation(
@@ -681,6 +1259,10 @@ def create_battle_ranking(
     db.add(db_ranking)
     db.commit()
     db.refresh(db_ranking)
+
+    update_daily_quests_on_battle_ranking(current_user.id, db)
+    check_achievements_on_battle_ranking(current_user.id, db_ranking, db)
+
     return db_ranking
 
 
@@ -841,3 +1423,230 @@ def get_my_recent_battles(
         }
         for r in recents
     ]
+
+@app.get(
+    "/attendance/me",
+    response_model=schemas.MyAttendanceSummaryResponse,
+    tags=["Attendance"],
+)
+def get_my_attendance_summary(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    last_log = (
+        db.query(models.AttendanceLog)
+        .filter(models.AttendanceLog.user_id == current_user.id)
+        .order_by(models.AttendanceLog.attendance_date.desc())
+        .first()
+    )
+
+    total_days = (
+        db.query(func.count(models.AttendanceLog.id))
+        .filter(models.AttendanceLog.user_id == current_user.id)
+        .scalar()
+        or 0
+    )
+
+    current_streak = last_log.streak_count if last_log else 0
+    last_date = last_log.attendance_date if last_log else None
+
+    next_bonus_day = None
+    next_bonus_reward = None
+
+    if current_streak < 7:
+        next_bonus_day = 7
+        next_bonus_reward = 100
+    elif current_streak < 14:
+        next_bonus_day = 14
+        next_bonus_reward = 250
+    elif current_streak < 30:
+        next_bonus_day = 30
+        next_bonus_reward = 700
+
+    return {
+        "current_streak": current_streak,
+        "last_attendance_date": last_date,
+        "total_attendance_days": int(total_days),
+        "next_bonus_day": next_bonus_day,
+        "next_bonus_reward": next_bonus_reward,
+    }
+
+@app.get(
+    "/daily-quests/today",
+    response_model=list[schemas.UserDailyQuestResponse],
+    tags=["Daily Quest"],
+)
+def get_today_daily_quests(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    rows = ensure_today_daily_quests(current_user.id, db)
+
+    return [build_user_daily_quest_response(row) for row in rows]
+
+@app.post(
+    "/daily-quests/{user_daily_quest_id}/claim",
+    response_model=schemas.ClaimDailyQuestResponse,
+    tags=["Daily Quest"],
+)
+def claim_daily_quest_reward(
+    user_daily_quest_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    row = (
+        db.query(models.UserDailyQuest)
+        .filter(
+            models.UserDailyQuest.id == user_daily_quest_id,
+            models.UserDailyQuest.user_id == current_user.id,
+        )
+        .first()
+    )
+
+    if not row:
+        raise HTTPException(
+            status_code=404,
+            detail="일일퀘스트를 찾을 수 없습니다.",
+        )
+
+    if not row.completed:
+        raise HTTPException(
+            status_code=400,
+            detail="아직 완료되지 않은 퀘스트입니다.",
+        )
+
+    if row.reward_claimed:
+        raise HTTPException(
+            status_code=400,
+            detail="이미 보상을 수령했습니다.",
+        )
+
+    reward = row.quest.reward_points
+
+    current_user.points += reward
+    row.reward_claimed = True
+
+    db.add(current_user)
+    db.add(row)
+    db.commit()
+    db.refresh(current_user)
+
+    return {
+        "message": "보상을 수령했습니다.",
+        "reward_points": reward,
+        "current_points": current_user.points,
+    }
+
+@app.get(
+    "/achievements",
+    response_model=list[schemas.UserAchievementResponse],
+    tags=["Achievement"],
+)
+def get_achievements(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    achievements = (
+        db.query(models.Achievement)
+        .filter(models.Achievement.is_active == True)
+        .all()
+    )
+
+    user_achievements = (
+        db.query(models.UserAchievement)
+        .filter(models.UserAchievement.user_id == current_user.id)
+        .all()
+    )
+
+    user_map = {
+        item.achievement_id: item
+        for item in user_achievements
+    }
+
+    result = []
+
+    for achievement in achievements:
+        user_achievement = user_map.get(achievement.id)
+
+        result.append(
+            {
+                "id": user_achievement.id if user_achievement else None,
+                "achievement_id": achievement.id,
+                "code": achievement.code,
+                "title": achievement.title,
+                "description": achievement.description,
+                "condition_type": achievement.condition_type,
+                "condition_value": achievement.condition_value,
+                "reward_points": achievement.reward_points,
+                "completed": user_achievement.completed if user_achievement else False,
+                "reward_claimed": user_achievement.reward_claimed
+                if user_achievement
+                else False,
+                "achieved_at": user_achievement.achieved_at
+                if user_achievement
+                else None,
+            }
+        )
+
+    return result
+
+@app.post(
+    "/achievements/{user_achievement_id}/claim",
+    response_model=schemas.ClaimAchievementResponse,
+    tags=["Achievement"],
+)
+def claim_achievement_reward(
+    user_achievement_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    row = (
+        db.query(models.UserAchievement)
+        .filter(
+            models.UserAchievement.id == user_achievement_id,
+            models.UserAchievement.user_id == current_user.id,
+        )
+        .first()
+    )
+
+    if not row:
+        raise HTTPException(
+            status_code=404,
+            detail="업적을 찾을 수 없습니다.",
+        )
+
+    if not row.completed:
+        raise HTTPException(
+            status_code=400,
+            detail="아직 달성하지 않은 업적입니다.",
+        )
+
+    if row.reward_claimed:
+        raise HTTPException(
+            status_code=400,
+            detail="이미 보상을 수령했습니다.",
+        )
+
+    reward = row.achievement.reward_points
+
+    current_user.points += reward
+    row.reward_claimed = True
+
+    db.add(current_user)
+    db.add(row)
+    db.commit()
+    db.refresh(current_user)
+
+    return {
+        "message": "업적 보상을 수령했습니다.",
+        "reward_points": reward,
+        "current_points": current_user.points,
+    }
+
+# 테이블 생성
+# models.Base.metadata.drop_all(bind=engine) 
+models.Base.metadata.create_all(bind=engine)
+
+with SessionLocal() as seed_db:
+    seed_daily_quests(seed_db)
+    seed_achievements(seed_db)

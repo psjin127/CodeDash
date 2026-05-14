@@ -1,6 +1,6 @@
 from pydantic import BaseModel, EmailStr, ConfigDict
 from typing import Optional, List, Literal
-from datetime import datetime
+from datetime import date, datetime
 
 
 # -------------------------
@@ -14,10 +14,20 @@ class UserCreate(BaseModel):
     nickname: str
     school_name: Optional[str] = None
 
+class LoginAttendanceResponse(BaseModel):
+    checked: bool
+    already_checked: bool
+    total_reward: int
+    streak_count: int
+    bonus_reward: int = 0
+    current_points: int
+
 
 class Token(BaseModel):
     access_token: str
     token_type: str
+    attendance: Optional[LoginAttendanceResponse] = None
+    points: Optional[int] = None
 
 
 class UserResponse(BaseModel):
@@ -114,6 +124,73 @@ class RecordStatsResponse(BaseModel):
     avg_accuracy: float
     best_typing_speed: int
     best_accuracy: float
+
+# -------------------------
+# Attendance / Daily Quest / Achievement
+# -------------------------
+
+class AttendanceResponse(BaseModel):
+    id: int
+    attendance_date: date
+    base_reward: int
+    streak_count: int
+    bonus_reward: int
+    total_reward: int
+    current_points: int
+    already_checked: bool
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class MyAttendanceSummaryResponse(BaseModel):
+    current_streak: int
+    last_attendance_date: Optional[date]
+    total_attendance_days: int
+    next_bonus_day: Optional[int]
+    next_bonus_reward: Optional[int]
+
+
+class UserDailyQuestResponse(BaseModel):
+    id: int
+    quest_id: int
+    code: str
+    title: str
+    description: str
+    progress: int
+    target_value: int
+    completed: bool
+    reward_claimed: bool
+    reward_points: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ClaimDailyQuestResponse(BaseModel):
+    message: str
+    reward_points: int
+    current_points: int
+
+
+class UserAchievementResponse(BaseModel):
+    id: Optional[int]
+    achievement_id: int
+    code: str
+    title: str
+    description: str
+    condition_type: str
+    condition_value: int
+    reward_points: int
+    completed: bool
+    reward_claimed: bool
+    achieved_at: Optional[datetime]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ClaimAchievementResponse(BaseModel):
+    message: str
+    reward_points: int
+    current_points: int
 
 # -------------------------
 # Gemini AI

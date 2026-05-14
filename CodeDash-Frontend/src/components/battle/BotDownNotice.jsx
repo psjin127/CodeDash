@@ -1,67 +1,69 @@
-// CodeDash Battle - 봇 처치 알림 popup (랭킹 모드 전용)
-// 봇 HP 0 도달 시 "BOT N DOWN!" 1.2초 표시 → 다음 봇/코드로 자동 전환
-// 디자인: DebuffNotice.jsx 기반 (animation/위치 동일), 노란색 톤
-// keyframes 'battleNoticePop'은 BattleScreen.jsx의 <style>에 정의됨 — 재사용 X (BattleScreen이 unmount된 직후 표시되므로)
-//   → 이 컴포넌트는 자체 <style> 블록으로 keyframes 포함
+import { useEffect } from "react";
 
-import { useEffect, useState } from "react";
-import { COLORS } from "./battleColors";
-
-const NOTICE_DURATION_MS = 1200; // 사용자 결정: 1.2초 표시 후 자동 전환
-
-const BotDownNotice = ({ notice, onDone }) => {
-  // notice = { id, botIdx } 또는 null. id가 변할 때마다 새 popup 트리거
-  const [visibleId, setVisibleId] = useState(null);
-
+const BotDownNotice = ({ botIdx, onDone }) => {
   useEffect(() => {
-    if (!notice) return;
-    setVisibleId(notice.id);
-    const t = setTimeout(() => {
-      setVisibleId((cur) => (cur === notice.id ? null : cur));
-      if (onDone) onDone();
-    }, NOTICE_DURATION_MS);
-    return () => clearTimeout(t);
-  }, [notice?.id]);
+    const timer = setTimeout(() => {
+      onDone?.();
+    }, 1200);
 
-  if (!notice || visibleId !== notice.id) return null;
-  const { botIdx } = notice;
+    return () => clearTimeout(timer);
+  }, [onDone]);
 
   return (
-    <>
-      {/* keyframes: BattleScreen이 unmount된 상태에서도 사용 가능하도록 자체 정의 */}
-      <style>{`
-        @keyframes botDownPop {
-          0%   { transform: translateX(-50%) scale(0);   opacity: 0; }
-          15%  { transform: translateX(-50%) scale(1.15); opacity: 1; }
-          85%  { transform: translateX(-50%) scale(1);   opacity: 1; }
-          100% { transform: translateX(-50%) scale(0.95); opacity: 0; }
-        }
-      `}</style>
-      <div
-        key={notice.id}
-        style={{
-          position: "fixed",
-          top: "35%",
-          left: "50%",
-          transform: "translateX(-50%) scale(0)",
-          zIndex: 80,
-          background: COLORS.surface,
-          padding: "24px 48px",
-          borderRadius: 16,
-          border: `2px solid ${COLORS.accent}`,
-          color: COLORS.accent,
-          textAlign: "center",
-          pointerEvents: "none",
-          animation: `botDownPop ${NOTICE_DURATION_MS}ms ease-out forwards`,
-          boxShadow: `0 12px 40px ${COLORS.accent}55, 0 0 80px ${COLORS.accent}33`,
-        }}
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
+      <style>
+        {`
+          @keyframes battleNoticePop {
+            0% {
+              opacity: 0;
+              transform: scale(0.85) translateY(16px);
+            }
+            20% {
+              opacity: 1;
+              transform: scale(1.05) translateY(0);
+            }
+            100% {
+              opacity: 1;
+              transform: scale(1) translateY(0);
+            }
+          }
+        `}
+      </style>
+
+      <section
+        className="w-full max-w-xl rounded-[2rem] border border-blue-100 bg-white p-10 text-center shadow-2xl"
+        style={{ animation: "battleNoticePop 0.45s ease-out both" }}
       >
-        <div style={{ fontSize: 56, marginBottom: 8 }}>⚔️</div>
-        <div style={{ fontSize: 32, fontWeight: 800, letterSpacing: "0.05em" }}>
-          BOT {botIdx} DOWN!
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-4xl">
+          ⚔️
         </div>
-      </div>
-    </>
+
+        <p className="mt-6 text-sm font-black uppercase tracking-[0.3em] text-blue-600">
+          Battle Clear
+        </p>
+
+        <h1 className="mt-3 text-5xl font-black tracking-tight text-slate-950">
+          BOT {botIdx} DOWN!
+        </h1>
+
+        <p className="mt-4 text-base font-semibold text-slate-500">
+          다음 상대가 곧 등장합니다. 전투 흐름을 유지하세요.
+        </p>
+
+        <div className="mt-8 h-2 overflow-hidden rounded-full bg-slate-100">
+          <div className="h-full w-full animate-[botDownProgress_1.2s_linear_forwards] rounded-full bg-blue-600" />
+        </div>
+
+        <style>
+          {`
+            @keyframes botDownProgress {
+              from { transform: translateX(-100%); }
+              to { transform: translateX(0); }
+            }
+          `}
+        </style>
+      </section>
+    </main>
   );
 };
 

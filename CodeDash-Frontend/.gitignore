@@ -1,24 +1,51 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# Node.js (Frontend)
+frontend/node_modules/
+frontend/dist/
 
-node_modules
-dist
-dist-ssr
-*.local
+# Python (Backend)
+backend/__pycache__/
+backend/venv/
+backend/.env
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# OS files
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+Thumbs.db
+
+# 1. 보안 관련
+.env
+.env.local
+secrets.json
+
+# 2. 파이썬 가상환경 및 캐시
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# 3. 운영체제 및 기타
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environment
+venv/
+CodeDash-Backend/venv/
+
+# Node
+node_modules/
+CodeDash-Frontend/node_modules/
+
+# Environment
+.env
+*.env
+
+# Build
+dist/
+build/
