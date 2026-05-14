@@ -1,235 +1,260 @@
-// CodeDash Battle - 플레이어/봇 패널 (재사용 컴포넌트)
-// 원본: codedash_battle_demo_7.html (.panel 355~470줄 CSS, 776~835줄 마크업)
-// 단계 3-B(MVP): 아바타 + 이름 + HP바 + 코드 영역 + COMBO/WPM(자리만)
-// 자체적으로 정타/오타 시각 효과(플래시/흔들림) 트리거 (prevCursor/prevTotalKeys 비교)
+// CodeDash Battle - 플레이어/봇 패널
+// 연습모드 디자인과 유사한 흰색 카드 + 큰 코드 패널 구조
 
 import { useEffect, useRef, useState } from "react";
-import { COLORS } from "./battleColors";
 import CodeArea from "./CodeArea";
-import DamageText from "./DamageText";
 import ShieldBadge from "./ShieldBadge";
 import { getComboInfo, calculateWpm } from "./battleHelpers";
 
 const FLASH_CORRECT_MS = 150;
 const FLASH_WRONG_MS = 300;
-// 데미지/회복 텍스트 떠있는 시간 (BattleScreen keyframes battleDamageFloat과 동일 — 0.9s)
 const DAMAGE_TEXT_MS = 900;
 
-// 콤보 level별 ×N 텍스트 색상 (원본 .stat-value.combo-N CSS, demo.html 477~480줄)
-//   0: 기본(평소 텍스트색), 1: GOOD/노랑, 2: GREAT/주황, 3: AMAZING/빨강, 4: PERFECT/핑크
 const COMBO_COLORS = {
-  0: COLORS.text,
-  1: "#fbbf24",
-  2: "#fb923c",
-  3: "#f87171",
-  4: "#ec4899",
+  0: "text-slate-900",
+  1: "text-amber-500",
+  2: "text-orange-500",
+  3: "text-red-500",
+  4: "text-pink-500",
+};
+
+const getHpColorClass = (hp) => {
+  const ratio = Math.max(0, hp) / 100;
+
+  if (ratio < 0.25) return "bg-red-500";
+  if (ratio < 0.5) return "bg-amber-400";
+  return "bg-emerald-500";
+};
+
+const FloatingDamage = ({ amount }) => {
+  const isHeal = amount > 0;
+
+  return (
+    <span
+      className={[
+        "pointer-events-none absolute right-2 top-0 z-20 text-lg font-black",
+        isHeal ? "text-emerald-500" : "text-red-500",
+      ].join(" ")}
+      style={{
+        animation: "battleDamageFloat 0.9s ease-out forwards",
+      }}
+    >
+      {isHeal ? `+${Math.ceil(amount)}` : `${Math.floor(amount)}`}
+    </span>
+  );
 };
 
 const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
   const isYou = side === "you";
-  const [flashType, setFlashType] = useState(null); // 'correct' | 'wrong' | null
+
+  const [flashType, setFlashType] = useState(null);
   const [shakeKey, setShakeKey] = useState(0);
-  const prevRef = useRef({ cursor: player.cursor, totalKeys: player.totalKeys });
-
-  // 떠오를 데미지/회복 텍스트 목록 ({id, amount})
   const [damages, setDamages] = useState([]);
-  const damageIdRef = useRef(0);
-  const prevHpRef = useRef(player.hp);
 
-  // HP 변화 감지 → 떠오름 텍스트 자동 표시 (음수=피해/빨강, 양수=회복/초록)
-  // 통합 규칙: 본인 hp 감소(오타든 상대 정타 받음이든) = -N 빨강, 증가(회복) = +N 초록
+  const prevRef = useRef({
+    cursor: player.cursor,
+    totalKeys: player.totalKeys,
+  });
+
+  const prevHpRef = useRef(player.hp);
+  const damageIdRef = useRef(0);
+
   useEffect(() => {
     const prevHp = prevHpRef.current;
     prevHpRef.current = player.hp;
+
     const delta = player.hp - prevHp;
+
     if (delta === 0) return;
+
     const id = ++damageIdRef.current;
+
     setDamages((prev) => [...prev, { id, amount: delta }]);
-    const t = setTimeout(() => {
-      setDamages((prev) => prev.filter((d) => d.id !== id));
+
+    const timer = setTimeout(() => {
+      setDamages((prev) => prev.filter((item) => item.id !== id));
     }, DAMAGE_TEXT_MS);
-    return () => clearTimeout(t);
+
+    return () => clearTimeout(timer);
   }, [player.hp]);
 
-  // 정타/오타 감지 → 시각 효과 트리거
   useEffect(() => {
     const prev = prevRef.current;
+
     const cursorAdvanced = player.cursor > prev.cursor;
     const totalIncreased = player.totalKeys > prev.totalKeys;
-    prevRef.current = { cursor: player.cursor, totalKeys: player.totalKeys };
+
+    prevRef.current = {
+      cursor: player.cursor,
+      totalKeys: player.totalKeys,
+    };
 
     if (cursorAdvanced) {
-      // 정타
       setFlashType("correct");
-      const t = setTimeout(() => setFlashType(null), FLASH_CORRECT_MS);
-      return () => clearTimeout(t);
+
+      const timer = setTimeout(() => {
+        setFlashType(null);
+      }, FLASH_CORRECT_MS);
+
+      return () => clearTimeout(timer);
     }
+
     if (totalIncreased) {
-      // 오타 (cursor 안 늘고 totalKeys만 늘었음)
       setFlashType("wrong");
-      setShakeKey((k) => k + 1);
-      const t = setTimeout(() => setFlashType(null), FLASH_WRONG_MS);
-      return () => clearTimeout(t);
+      setShakeKey((key) => key + 1);
+
+      const timer = setTimeout(() => {
+        setFlashType(null);
+      }, FLASH_WRONG_MS);
+
+      return () => clearTimeout(timer);
     }
   }, [player.cursor, player.totalKeys]);
 
-  // HP 바 색상 (>50% 초록, 25~50% 노랑, <25% 빨강)
-  const hpRatio = Math.max(0, player.hp) / 100;
-  const hpColor =
-    hpRatio < 0.25 ? "#ef4444" : hpRatio < 0.5 ? "#fbbf24" : "#22c55e";
-
-  // 패널/아바타 색상
-  const panelBg = isYou ? "#0f172a" : "#1a0a0f";
-  const avatarBg = isYou ? "#1e3a8a" : "#7f1d1d";
-  const avatarFg = isYou ? COLORS.player : COLORS.bot;
-
-  // 콤보 표시 정보 (level → 색상 + 라벨)
   const comboInfo = getComboInfo(player.combo);
-  const comboColor = COMBO_COLORS[comboInfo.level] ?? COLORS.text;
+  const comboColor = COMBO_COLORS[comboInfo.level] || "text-slate-900";
+  const hpPercent = Math.max(0, Math.min(100, player.hp));
 
-  // 정타/오타 인사이드 글로우 효과
-  const flashShadow =
+  const panelFlashClass =
     flashType === "correct"
-      ? "inset 0 0 24px rgba(74, 222, 128, 0.28)"
+      ? "ring-2 ring-emerald-200"
       : flashType === "wrong"
-      ? "inset 0 0 24px rgba(248, 113, 113, 0.35)"
-      : "none";
+        ? "ring-2 ring-red-200"
+        : "ring-1 ring-slate-200";
 
   return (
-    <div
-      key={shakeKey ? `shake-${shakeKey}` : "still"}
-      className="p-4 relative"
-      style={{
-        background: panelBg,
-        boxShadow: flashShadow,
-        transition: "box-shadow 0.1s",
-        animation: shakeKey ? "battleShake 0.3s" : "none",
-      }}
+    <section
+      key={shakeKey}
+      className={[
+        "relative rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-all",
+        panelFlashClass,
+        flashType === "wrong" ? "animate-[battleShake_0.28s_ease-in-out]" : "",
+      ].join(" ")}
     >
-      {/* SHIELD 활성 시 우측 상단에 카운트다운 뱃지 (3-D-3) */}
       {player.activeDebuff === "SHIELD" && (
-        <ShieldBadge debuffEndsAt={player.debuffEndsAt} />
-      )}
-      {/* 헤더: 아바타 + 이름 + HP */}
-      <div className="flex items-center gap-3 mb-3">
-        <div
-          className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-[13px] shrink-0"
-          style={{ background: avatarBg, color: avatarFg }}
-        >
-          {isYou ? "YOU" : "BOT"}
+        <div className="absolute right-5 top-5 z-20">
+          <ShieldBadge debuffEndsAt={player.debuffEndsAt} />
         </div>
-        <div className="flex-1 min-w-0">
-          <div className="font-semibold text-[15px] mb-1 truncate">{playerName}</div>
-          <div className="flex items-center gap-2 relative">
-            <div
-              className="flex-1 h-4 rounded overflow-hidden"
-              style={{ background: COLORS.gameSurface }}
-            >
-              <div
-                className="h-full"
-                style={{
-                  width: `${Math.max(0, hpRatio * 100)}%`,
-                  background: hpColor,
-                  transition: "width 0.3s, background 0.3s",
-                }}
-              />
-            </div>
-            <span className="text-[13px] font-semibold min-w-[60px] text-right">
+      )}
+
+      <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center gap-4">
+          <div
+            className={[
+              "flex h-14 w-14 items-center justify-center rounded-2xl text-lg font-black text-white shadow-sm",
+              isYou ? "bg-blue-600" : "bg-red-500",
+            ].join(" ")}
+          >
+            {isYou ? "YOU" : "BOT"}
+          </div>
+
+          <div>
+            <p className="text-xs font-black uppercase tracking-widest text-slate-400">
+              {isYou ? "Player" : "Opponent"}
+            </p>
+            <h2 className="mt-1 text-2xl font-black text-slate-900">
+              {playerName}
+            </h2>
+          </div>
+        </div>
+
+        <div className="relative min-w-[180px] rounded-2xl bg-slate-50 px-4 py-3">
+          {damages.map((damage) => (
+            <FloatingDamage key={damage.id} amount={damage.amount} />
+          ))}
+
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs font-black uppercase tracking-widest text-slate-400">
+              HP
+            </span>
+            <span className="text-sm font-black text-slate-900">
               {Math.ceil(Math.max(0, player.hp))}/100
             </span>
-            {/* 데미지/회복 떠오름 텍스트 (HP row 우측 상단에 absolute) */}
-            {damages.map((d) => (
-              <DamageText key={d.id} amount={d.amount} />
-            ))}
+          </div>
+
+          <div className="h-3 overflow-hidden rounded-full bg-slate-200">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${getHpColorClass(player.hp)}`}
+              style={{
+                width: `${hpPercent}%`,
+              }}
+            />
           </div>
         </div>
       </div>
 
-      {/* 디버프 게이지 (HP 아래, 코드 영역 위 — 원본 .debuff-row 399~414줄) */}
-      <div className="flex items-center gap-2 mb-3">
-        <span className="text-[10px]" style={{ color: COLORS.gameTextDim, minWidth: 42 }}>
-          DEBUFF
-        </span>
-        <div
-          className="flex-1 rounded-full overflow-hidden"
-          style={{ height: 6, background: COLORS.gameSurface }}
-        >
+      <div className="mb-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+        <div className="mb-2 flex items-center justify-between">
+          <span className="text-xs font-black uppercase tracking-widest text-slate-400">
+            Debuff Gauge
+          </span>
+          <span
+            className={[
+              "text-sm font-black",
+              player.debuffGauge >= 100 ? "text-purple-600" : "text-slate-500",
+            ].join(" ")}
+          >
+            {player.debuffGauge >= 100 ? "READY!" : `${Math.round(player.debuffGauge)}%`}
+          </span>
+        </div>
+
+        <div className="h-3 overflow-hidden rounded-full bg-slate-200">
           <div
-            className="h-full"
+            className={[
+              "h-full rounded-full transition-all duration-300",
+              player.debuffGauge >= 100 ? "bg-purple-500" : "bg-blue-500",
+            ].join(" ")}
             style={{
-              width: `${Math.max(0, Math.min(100, player.debuffGauge))}%`,
-              background: "#a855f7",
-              transition: "width 0.2s",
+              width: `${Math.min(100, player.debuffGauge)}%`,
             }}
           />
         </div>
-        <span
-          className="text-[11px] font-semibold text-right"
-          style={{
-            minWidth: 56,
-            color: player.debuffGauge >= 100 ? "#a855f7" : COLORS.gameTextMuted,
-          }}
-        >
-          {player.debuffGauge >= 100
-            ? "READY!"
-            : `${Math.round(player.debuffGauge)}%`}
-        </span>
       </div>
 
-      {/* 코드 영역 */}
       <CodeArea
         code={code}
         cursor={player.cursor}
         isFogged={player.isFogged}
         isFrozen={player.isFrozen}
+        title={isYou ? "PlayerTyping.tsx" : "BotTyping.tsx"}
+        compact={!isYou}
       />
 
-      {/* 통계 — COMBO 실값 + 라벨 칩 (3-C에서 추가). WPM은 ③ 단계에서 실값으로 교체 예정 */}
-      <div
-        className="mt-3 px-3.5 py-2.5 rounded-md flex items-center justify-between"
-        style={{ background: COLORS.gameSurface }}
-      >
-        <div className="flex items-center gap-3">
-          <div className="flex flex-col">
-            <span
-              className="text-[9px] tracking-[0.08em]"
-              style={{ color: COLORS.gameTextDim }}
-            >
-              COMBO
-            </span>
-            <span
-              className="text-[22px] font-bold leading-none mt-0.5"
-              style={{ color: comboColor }}
-            >
+      <div className="mt-5 grid grid-cols-2 gap-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-xs font-black uppercase tracking-widest text-slate-400">
+            Combo
+          </p>
+
+          <div className="mt-2 flex items-end gap-2">
+            <span className={`text-3xl font-black ${comboColor}`}>
               ×{player.combo}
             </span>
+
+            {comboInfo.label && (
+              <span className="mb-1 rounded-full bg-blue-50 px-2 py-1 text-xs font-black text-blue-600">
+                {comboInfo.label}
+              </span>
+            )}
           </div>
-          {comboInfo.label && (
-            <span
-              className="text-[11px] font-semibold rounded"
-              style={{
-                background: "#422006",
-                color: "#fbbf24",
-                padding: "4px 10px",
-              }}
-            >
-              {comboInfo.label}
-            </span>
-          )}
         </div>
-        <div className="flex flex-col items-end">
-          <span
-            className="text-[9px] tracking-[0.08em]"
-            style={{ color: COLORS.gameTextDim }}
-          >
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-xs font-black uppercase tracking-widest text-slate-400">
             WPM
-          </span>
-          <span className="text-[18px] font-bold leading-none mt-0.5">
-            {calculateWpm(player.correctCount, elapsedSec)}
-          </span>
+          </p>
+
+          <div className="mt-2 flex items-end gap-2">
+            <span className="text-3xl font-black text-slate-900">
+              {calculateWpm(player.correctCount, elapsedSec)}
+            </span>
+            <span className="mb-1 text-xs font-bold text-slate-400">
+              WPM
+            </span>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 

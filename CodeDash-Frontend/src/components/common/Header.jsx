@@ -1,61 +1,89 @@
-import { Link } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+
+const NAV_ITEMS = [
+  {
+    label: "메인화면",
+    path: "/",
+    match: (pathname) => pathname === "/",
+  },
+  {
+    label: "연습 모드",
+    path: "/practice",
+    match: (pathname) =>
+      pathname === "/practice" ||
+      pathname.startsWith("/practice/") ||
+      pathname.startsWith("/result/"),
+  },
+  {
+    label: "미니게임",
+    path: "/battle",
+    match: (pathname) => pathname.startsWith("/battle"),
+  },
+  {
+    label: "포인트 상점",
+    path: "/mypage",
+    match: (pathname) => pathname.startsWith("/mypage"),
+  },
+];
 
 const Header = () => {
   const { isAuthenticated, user, logout } = useAuth();
+  const location = useLocation();
 
   return (
-    <header className="fixed top-0 z-50 w-full bg-white/80 backdrop-blur-xl shadow-sm">
-      <nav className="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-4 md:px-10">
+    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur-md">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
         <div className="flex items-center gap-8">
           <Link
             to="/"
-            className="bg-gradient-to-br from-blue-700 to-indigo-600 bg-clip-text text-xl font-bold text-transparent"
+            className="text-xl font-black tracking-tight text-blue-600"
           >
             CodeDash
           </Link>
 
-          <div className="hidden items-center gap-6 md:flex">
-            <Link
-              to="/"
-              className="border-b-2 border-blue-600 pb-1 font-bold text-blue-700"
-            >
-              메인화면
-            </Link>
-            <Link
-              to="/practice"
-              className="text-slate-600 transition-colors hover:text-blue-500"
-            >
-              연습 모드
-            </Link>
-            <Link
-              to="/battle"
-              className="text-slate-600 transition-colors hover:text-blue-500"
-            >
-              미니게임
-            </Link>
-            <button className="text-slate-600 transition-colors hover:text-blue-500">
-              포인트 상점
-            </button>
-          </div>
+          <nav className="hidden items-center gap-7 md:flex">
+            {NAV_ITEMS.map((item) => {
+              const isActive = item.match(location.pathname);
+
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  className={[
+                    "relative pb-2 text-sm font-semibold transition-colors",
+                    isActive
+                      ? "text-blue-600"
+                      : "text-slate-500 hover:text-slate-900",
+                  ].join(" ")}
+                >
+                  {item.label}
+
+                  {isActive && (
+                    <span className="absolute bottom-0 left-0 h-[2px] w-full rounded-full bg-blue-600" />
+                  )}
+                </NavLink>
+              );
+            })}
+          </nav>
         </div>
 
         <div className="flex items-center gap-3">
-          <button className="rounded-full p-2 text-slate-600 transition-colors hover:bg-slate-100">
-            <span className="text-lg">⌕</span>
-          </button>
+          <span className="hidden text-sm text-slate-500 sm:inline">⌕</span>
 
           {isAuthenticated ? (
             <>
               <Link
                 to="/mypage"
-                className="rounded-full bg-blue-700 px-5 py-2 font-bold text-white transition-all duration-200 hover:scale-95"
+                className="rounded-full bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700"
               >
                 {user?.nickname || "프로필"}
               </Link>
+
               <button
+                type="button"
                 onClick={logout}
-                className="rounded-full border border-slate-300 px-5 py-2 font-bold text-slate-700 transition-colors hover:bg-slate-100"
+                className="rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
               >
                 로그아웃
               </button>
@@ -64,20 +92,21 @@ const Header = () => {
             <>
               <Link
                 to="/login"
-                className="rounded-full border border-slate-300 px-5 py-2 font-bold text-slate-700 transition-colors hover:bg-slate-100"
+                className="rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
               >
                 로그인
               </Link>
+
               <Link
                 to="/signup"
-                className="rounded-full bg-blue-700 px-5 py-2 font-bold text-white transition-all duration-200 hover:scale-95"
+                className="rounded-full bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700"
               >
                 회원가입
               </Link>
             </>
           )}
         </div>
-      </nav>
+      </div>
     </header>
   );
 };

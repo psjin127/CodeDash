@@ -17,7 +17,7 @@ const CodeArea = ({ code, cursor, isFogged = false, isFrozen = false }) => {
       className="rounded-md p-3.5 font-mono whitespace-pre-wrap min-h-[280px] relative"
       style={{
         background: COLORS.gameSurface,
-        fontSize: "14px",
+        fontSize: "20px",
         lineHeight: 1.7,
         wordBreak: "break-all",
         filter: isFogged ? "blur(2.5px)" : undefined,
