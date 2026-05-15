@@ -131,7 +131,6 @@ const PracticeListPage = () => {
   }, [selectedContentType]);
 
   // 콘텐츠 유형 프론트 필터링
-  const filteredTexts = texts;
   const filteredTexts = useMemo(() => {
     if (!Array.isArray(texts)) return [];
 
