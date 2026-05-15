@@ -128,6 +128,7 @@ const PracticeListPage = () => {
         const data = await getTexts({
           language: selectedLanguage,
           difficulty: selectedDifficulty,
+          mode: selectedContentType,
         });
 
         const textList = Array.isArray(data) ? data : [];
@@ -164,6 +165,7 @@ const PracticeListPage = () => {
     return found ? found.label : selectedContentType;
   }, [selectedContentType]);
 
+  // 콘텐츠 유형 프론트 필터링
   const filteredTexts = useMemo(() => {
     if (!Array.isArray(texts)) return [];
 

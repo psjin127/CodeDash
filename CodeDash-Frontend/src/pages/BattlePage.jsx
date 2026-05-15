@@ -278,6 +278,7 @@ const BattlePage = () => {
             initialYouHp={rankingSession.currentYouHp}
             initialYouCombo={rankingSession.currentYouCombo}
             onComplete={handleBattleComplete}
+            onExit={handleBackToModeSelect}
           />
         );
       }
@@ -293,6 +294,7 @@ const BattlePage = () => {
           botName={BOT_DIFFICULTIES[safeDifficulty].botName}
           difficulty={safeDifficulty}
           onComplete={handleBattleComplete}
+          onExit={handleBackToModeSelect}
         />
       );
     }

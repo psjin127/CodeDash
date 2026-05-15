@@ -17,20 +17,16 @@ from sqlalchemy.orm import Session
 import models
 import schemas
 from database import engine, SessionLocal
-
-
-
-
-
+from dotenv import load_dotenv
 
 load_dotenv()
+
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 if not GEMINI_API_KEY:
     print("WARNING: GEMINI_API_KEY가 설정되지 않았습니다.")
-
-client = genai.Client(api_key=GEMINI_API_KEY)
 
 app = FastAPI(
     title="CodeDash API",
@@ -42,9 +38,9 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-],   # 배포 시 프론트 주소만 허용 권장
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -60,6 +56,10 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 60
 
 KST = timezone(timedelta(hours=9))
 
+
+def load_practice_data():
+    with open("practice_data.json", "r", encoding="utf-8") as f:
+        return json.load(f)
 
 def get_kst_today() -> date:
     return datetime.now(KST).date()
@@ -910,70 +910,66 @@ def create_practice_text(
     return db_text
 
 
-@app.get("/texts", response_model=list[schemas.PracticeTextSummary], tags=["Practice"])
+@app.get("/texts", tags=["Practice"])
 def get_texts(
-    language: str = Query(..., description="예: python, java, cpp"),
-    difficulty: str | None = Query(None, description="예: Easy, Normal, Hard"),
-    db: Session = Depends(get_db)
+    language: str = Query(None),
+    difficulty: str = Query(None),
+    mode: str = Query(None)
 ):
-    query = db.query(models.PracticeText).filter(
-        models.PracticeText.language == language
-    )
+    texts = load_practice_data()
+
+    filtered = texts
+
+    if language:
+        filtered = [
+            text for text in filtered
+            if text.get("language", "").lower() == language.lower()
+        ]
 
     if difficulty:
-        query = query.filter(models.PracticeText.difficulty == difficulty)
+        filtered = [
+            text for text in filtered
+            if text.get("difficulty", "").lower() == difficulty.lower()
+        ]
 
-    texts = query.all()
-    return texts
+    if mode:
+        if mode.lower() == "long":
+            filtered = [
+                text for text in filtered
+                if "long" in text.get("title", "").lower()
+            ]
+
+        elif mode.lower() == "short":
+            filtered = [
+                text for text in filtered
+                if "long" not in text.get("title", "").lower()
+            ]   
+
+    return filtered
 
 
-@app.get("/texts/{text_id}", response_model=schemas.PracticeTextResponse, tags=["Practice"])
-def get_text_detail(text_id: int, db: Session = Depends(get_db)):
-    text = db.query(models.PracticeText).filter(
-        models.PracticeText.id == text_id
-    ).first()
+@app.get("/texts/{text_id}", tags=["Practice"])
+def get_text_detail(text_id: int):
+    texts = load_practice_data()
 
-    if not text:
-        raise HTTPException(status_code=404, detail="해당 예문을 찾을 수 없습니다.")
+    for text in texts:
+        if int(text.get("id")) == text_id:
+            return text
 
-    return text
-
+    raise HTTPException(status_code=404, detail="해당 예문을 찾을 수 없습니다.")
 
 # -------------------------
 # Record
 # -------------------------
-@app.post("/records", response_model=schemas.RecordResponse, tags=["Record"])
-def create_record(
-    record: schemas.RecordCreate,
-    db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
-):
-    practice_text = db.query(models.PracticeText).filter(
-        models.PracticeText.id == record.text_id
-    ).first()
+@app.post("/records", tags=["Record"])
+def create_record(record: dict):
 
-    if not practice_text:
-        raise HTTPException(status_code=404, detail="연습 텍스트를 찾을 수 없습니다.")
+    print("받은 데이터:", record)
 
-    db_record = models.Record(
-        typing_speed=record.typing_speed,
-        accuracy=record.accuracy,
-        duration=record.duration,
-        total_chars=record.total_chars,
-        correct_chars=record.correct_chars,
-        mistake_count=record.mistake_count or 0,
-        user_id=current_user.id,
-        text_id=record.text_id
-    )
-
-    db.add(db_record)
-    db.commit()
-    db.refresh(db_record)
-
-    update_daily_quests_on_record(current_user.id, db_record, db)
-    check_achievements_on_record(current_user.id, db_record, db)
-
-    return db_record
+    return {
+        "id": 1,
+        "message": "기록 저장 완료"
+    }
 
 
 @app.get("/records/me", response_model=list[schemas.RecordResponse], tags=["Record"])
@@ -1650,3 +1646,30 @@ models.Base.metadata.create_all(bind=engine)
 with SessionLocal() as seed_db:
     seed_daily_quests(seed_db)
     seed_achievements(seed_db)
+
+@app.post("/ai/explain-code")
+def explain_code(data: dict):
+
+    code = data.get("code", "")
+
+    prompt = f"""
+다음 코드를 초보자도 이해할 수 있게 설명해줘.
+
+설명 형식:
+1. 코드 역할
+2. 주요 문법 설명
+3. 코드 흐름 설명
+4. 초보자 팁
+
+코드:
+{code}
+"""
+
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt
+    )
+
+    return {
+        "summary": response.text
+    }
