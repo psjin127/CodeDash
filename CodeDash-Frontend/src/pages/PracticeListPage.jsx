@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/common/Header";
 import { getTexts } from "../api/practiceApi";
+import { getMyRecords } from "../api/recordApi";
 import PracticeTextCard from "../components/practice/PracticeTextCard";
 import AIPracticeGeneratorCard from "../components/practice/AIPracticeGeneratorCard";
 import { createCustomPractice } from "../api/aiApi";
@@ -45,7 +46,6 @@ const difficultyMap = {
 
 const getCodeLineCount = (content) => {
   if (!content) return 0;
-
   return content.split(/\r?\n/).length;
 };
 
@@ -89,6 +89,26 @@ const sortPracticeTexts = (list) => {
   });
 };
 
+const isSymbolPractice = (text) => {
+  const title = String(text.title || "").toLowerCase();
+
+  return (
+    title.includes("특수기호") ||
+    title.includes("특수 기호") ||
+    title.includes("symbol")
+  );
+};
+
+const normalizeRecordLanguage = (language) => {
+  const value = String(language || "").toLowerCase();
+
+  if (value === "python") return "Python";
+  if (value === "java") return "Java";
+  if (value === "c") return "C";
+
+  return language;
+};
+
 const PracticeListPage = () => {
   const navigate = useNavigate();
 
@@ -104,6 +124,16 @@ const PracticeListPage = () => {
   const aiRecommendation = useMemo(() => {
     return buildAIPracticeRecommendation(myRecords);
   }, [myRecords]);
+
+  const selectedLanguageLabel = useMemo(() => {
+    const found = LANGUAGE_OPTIONS.find((item) => item.key === selectedLanguage);
+    return found ? found.title : selectedLanguage;
+  }, [selectedLanguage]);
+
+  const selectedContentTypeLabel = useMemo(() => {
+    const found = CONTENT_TYPES.find((item) => item.key === selectedContentType);
+    return found ? found.label : selectedContentType;
+  }, [selectedContentType]);
 
   const handleGenerateAIPractice = async ({ language, difficulty, topic }) => {
     const result = await createCustomPractice({
@@ -121,80 +151,73 @@ const PracticeListPage = () => {
   };
 
   useEffect(() => {
-    const fetchTexts = async () => {
-      setLoading(true);
+  const fetchTextsAndRecords = async () => {
+    setLoading(true);
+
+    try {
+      const data = await getTexts({
+        language: selectedLanguage,
+        difficulty:
+          selectedContentType === "symbol"
+            ? undefined
+            : selectedDifficulty.toLowerCase(),
+      });
+
+      const textList = Array.isArray(data) ? data : [];
+      setTexts(textList);
 
       try {
-        const data = await getTexts({
-          language: selectedLanguage,
-          difficulty: selectedDifficulty,
-          mode: selectedContentType,
-        });
+        const records = await getMyRecords();
 
-        const textList = Array.isArray(data) ? data : [];
+        const recordList = Array.isArray(records)
+          ? records.map((record) => ({
+              ...record,
+              language: normalizeRecordLanguage(
+                record.language ||
+                  record.practice_text?.language ||
+                  record.text?.language
+              ),
+            }))
+          : [];
 
-        setTexts(textList);
-
-        // 현재 records API를 따로 연결하지 않은 상태에서도 AI 추천 카드가 동작하도록
-        // 문제 목록을 기반으로 최소 추천 데이터를 구성한다.
-        setMyRecords(
-          textList.map((text) => ({
-            language: text.language,
-            accuracy: 0,
-            typing_speed: 0,
-          }))
-        );
-      } catch (error) {
-        console.error("문제 목록 조회 실패:", error);
-        setTexts([]);
-      } finally {
-        setLoading(false);
+        setMyRecords(recordList);
+      } catch (recordError) {
+        console.error("내 연습 기록 조회 실패:", recordError);
+        setMyRecords([]);
       }
-    };
+    } catch (error) {
+      console.error("문제 목록 조회 실패:", error);
+      setTexts([]);
+      setMyRecords([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    fetchTexts();
-  }, [selectedLanguage, selectedDifficulty]);
-
-  const selectedLanguageLabel = useMemo(() => {
-    const found = LANGUAGE_OPTIONS.find((item) => item.key === selectedLanguage);
-    return found ? found.title : selectedLanguage;
-  }, [selectedLanguage]);
-
-  const selectedContentTypeLabel = useMemo(() => {
-    const found = CONTENT_TYPES.find((item) => item.key === selectedContentType);
-    return found ? found.label : selectedContentType;
-  }, [selectedContentType]);
-
-  // 콘텐츠 유형 프론트 필터링
+  fetchTextsAndRecords();
+}, [selectedLanguage, selectedDifficulty, selectedContentType]);
   const filteredTexts = useMemo(() => {
     if (!Array.isArray(texts)) return [];
 
+    if (selectedContentType === "symbol") {
+      return sortPracticeTexts(texts.filter((text) => isSymbolPractice(text)));
+    }
+
+    const nonSymbolTexts = texts.filter((text) => !isSymbolPractice(text));
+
     if (selectedContentType === "short") {
       return sortPracticeTexts(
-        texts.filter((text) => getPracticeLengthType(text) === "short")
+        nonSymbolTexts.filter((text) => getPracticeLengthType(text) === "short")
       );
     }
 
     if (selectedContentType === "long") {
       return sortPracticeTexts(
-        texts.filter((text) => getPracticeLengthType(text) === "long")
+        nonSymbolTexts.filter((text) => getPracticeLengthType(text) === "long")
       );
     }
 
-    if (selectedContentType === "symbol") {
-      return sortPracticeTexts(
-        texts.filter((text) => {
-          const content = text.content || "";
-
-          const specialCount =
-            (content.match(/[{}[\]();,.<>!=+\-*/%&|]/g) || []).length;
-
-          return specialCount >= 50;
-        })
-      );
-    }
-
-    return sortPracticeTexts(texts);
+    return sortPracticeTexts(nonSymbolTexts);
   }, [texts, selectedContentType]);
 
   const handleStartPractice = () => {
@@ -229,7 +252,7 @@ const PracticeListPage = () => {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Language Selection */}
           <section className="lg:col-span-8">
-            <div className="rounded-3xl bg-slate-100 p-8">
+            <div className="h-full rounded-3xl bg-slate-100 p-8">
               <div className="mb-8 flex items-end justify-between">
                 <div>
                   <span className="mb-2 block text-xs font-bold uppercase tracking-[0.2em] text-blue-700">
@@ -277,23 +300,19 @@ const PracticeListPage = () => {
                   );
                 })}
               </div>
-            </div>
 
-            {/* AI 맞춤형 코드 생성 카드 */}
-            <div className="mt-8">
-              <AIPracticeGeneratorCard
-                selectedLanguage={selectedLanguageLabel}
-                selectedDifficulty={selectedDifficulty}
-                recommendation={aiRecommendation}
-                onGenerate={handleGenerateAIPractice}
-                onStartPractice={handleStartGeneratedPractice}
-              />
+              {selectedContentType === "symbol" && (
+                <p className="mt-4 text-sm text-slate-500">
+                  특수 기호 모드는 현재 선택한 언어 안에서 제목에 특수기호가
+                  포함된 기호 전용 예제만 제공합니다.
+                </p>
+              )}
             </div>
           </section>
 
-          {/* Content Mode */}
-          <aside className="lg:col-span-4">
-  <div className="sticky top-28 rounded-3xl bg-slate-200 p-8">
+          {/* Content Mode + Mini Game */}
+          <aside className="flex flex-col gap-8 lg:col-span-4">
+            <div className="flex-1 rounded-3xl bg-slate-200 p-8">
               <span className="mb-2 block text-xs font-bold uppercase tracking-[0.2em] text-blue-700">
                 Step 02
               </span>
@@ -342,13 +361,42 @@ const PracticeListPage = () => {
               </div>
             </div>
 
+            <div className="relative overflow-hidden rounded-3xl bg-indigo-600 p-8 text-white">
+              <div className="relative z-10">
+                <span className="mb-2 block text-xs font-bold uppercase tracking-[0.2em] text-white/80">
+                  Mini Game
+                </span>
+                <h2 className="mb-6 text-2xl font-bold">미니게임</h2>
+
+                <div className="flex gap-3">
+                  <Link
+                    to="/battle"
+                    state={{ initialMode: "NORMAL" }}
+                    className="flex flex-1 flex-col items-center rounded-2xl bg-white/20 px-2 py-3 text-center transition-colors hover:bg-white/30"
+                  >
+                    <span className="mb-1 text-xl">🎮</span>
+                    <span className="text-sm font-bold">일반 모드</span>
+                  </Link>
+
+                  <Link
+                    to="/battle"
+                    state={{ initialMode: "RANKING" }}
+                    className="flex flex-1 flex-col items-center rounded-2xl bg-white/20 px-2 py-3 text-center transition-colors hover:bg-white/30"
+                  >
+                    <span className="mb-1 text-xl">🏆</span>
+                    <span className="text-sm font-bold">랭킹 모드</span>
+                  </Link>
+                </div>
+              </div>
+
+              <div className="absolute -bottom-8 -right-8 h-32 w-32 rounded-full bg-white/10 blur-3xl" />
+            </div>
           </aside>
         </div>
 
         {/* Difficulty & Settings Bottom Bar */}
         <section className="mt-12 rounded-3xl bg-slate-100 p-10">
           <div className="flex flex-col items-center justify-between gap-10 md:flex-row">
-            {/* 왼쪽: 슬라이드 영역 */}
             <div className="w-full flex-1">
               <h3 className="mb-6 flex items-center text-lg font-bold">
                 <span className="mr-2">⚙</span> 난이도 조절
@@ -425,6 +473,16 @@ const PracticeListPage = () => {
               </button>
             </div>
           </div>
+
+          <div className="mt-8">
+            <AIPracticeGeneratorCard
+              selectedLanguage={selectedLanguageLabel}
+              selectedDifficulty={selectedDifficulty}
+              recommendation={aiRecommendation}
+              onGenerate={handleGenerateAIPractice}
+              onStartPractice={handleStartGeneratedPractice}
+            />
+          </div>
         </section>
 
         {/* 추천 문제 목록 */}
@@ -448,7 +506,7 @@ const PracticeListPage = () => {
             </div>
           ) : filteredTexts.length === 0 ? (
             <div className="rounded-3xl bg-white p-10 text-center text-slate-500 shadow-sm">
-              현재 선택한 언어와 조건에 맞는 문제가 없습니다.
+              현재 선택한 조건에 맞는 문제가 없습니다.
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -460,7 +518,6 @@ const PracticeListPage = () => {
         </section>
       </main>
 
-      {/* Footer */}
       <footer className="w-full border-t border-slate-200 bg-slate-50">
         <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between space-y-4 px-10 py-12 md:flex-row md:space-y-0">
           <div className="font-bold text-slate-400">CodeDash.</div>

@@ -61,6 +61,71 @@ def load_practice_data():
     with open("practice_data.json", "r", encoding="utf-8") as f:
         return json.load(f)
 
+
+def serialize_practice_text(text: models.PracticeText):
+    return {
+        "id": text.id,
+        "title": text.title,
+        "content": text.content,
+        "language": text.language,
+        "difficulty": text.difficulty,
+    }
+
+
+def find_json_practice_text(text_id: int):
+    try:
+        texts = load_practice_data()
+    except FileNotFoundError:
+        return None
+
+    for text in texts:
+        try:
+            if int(text.get("id")) == int(text_id):
+                return text
+        except (TypeError, ValueError):
+            continue
+
+    return None
+
+
+def ensure_practice_text_exists(text_id: int, db: Session):
+    """
+    records 테이블은 PracticeText를 기준으로 동작한다.
+    기본 예제가 practice_data.json에만 있는 경우, 기록 저장/AI 해설을 위해
+    해당 예제를 DB에도 1회 동기화한다.
+    """
+    db_text = db.query(models.PracticeText).filter(
+        models.PracticeText.id == int(text_id)
+    ).first()
+
+    if db_text:
+        return db_text
+
+    json_text = find_json_practice_text(text_id)
+
+    if not json_text:
+        return None
+
+    db_text = models.PracticeText(
+        id=int(json_text.get("id")),
+        title=json_text.get("title", "연습 문제"),
+        content=json_text.get("content", ""),
+        language=json_text.get("language", "Unknown"),
+        difficulty=json_text.get("difficulty", "Normal"),
+    )
+
+    try:
+        db.add(db_text)
+        db.commit()
+        db.refresh(db_text)
+        return db_text
+    except Exception:
+        db.rollback()
+        return db.query(models.PracticeText).filter(
+            models.PracticeText.id == int(text_id)
+        ).first()
+
+
 def get_kst_today() -> date:
     return datetime.now(KST).date()
 
@@ -914,11 +979,42 @@ def create_practice_text(
 def get_texts(
     language: str = Query(None),
     difficulty: str = Query(None),
-    mode: str = Query(None)
+    mode: str = Query(None),
+    db: Session = Depends(get_db)
 ):
-    texts = load_practice_data()
+    # 1. 기존 practice_data.json 예제 불러오기
+    try:
+        json_texts = load_practice_data()
+    except FileNotFoundError:
+        json_texts = []
 
-    filtered = texts
+    # 2. DB에 저장된 예제 불러오기
+    db_texts = (
+        db.query(models.PracticeText)
+        .order_by(models.PracticeText.id.asc())
+        .all()
+    )
+
+    # 3. JSON 예제 + DB 예제 합치기
+    #    같은 id가 있으면 DB 데이터를 우선한다.
+    merged_map = {}
+
+    for text in json_texts:
+        try:
+            merged_map[int(text.get("id"))] = {
+                "id": int(text.get("id")),
+                "title": text.get("title", "연습 문제"),
+                "content": text.get("content", ""),
+                "language": text.get("language", "Unknown"),
+                "difficulty": text.get("difficulty", "Normal"),
+            }
+        except (TypeError, ValueError):
+            continue
+
+    for text in db_texts:
+        merged_map[int(text.id)] = serialize_practice_text(text)
+
+    filtered = list(merged_map.values())
 
     if language:
         filtered = [
@@ -933,28 +1029,56 @@ def get_texts(
         ]
 
     if mode:
-        if mode.lower() == "long":
+        mode_value = mode.lower()
+
+        if mode_value == "long":
             filtered = [
                 text for text in filtered
                 if "long" in text.get("title", "").lower()
+                and text.get("language", "").lower() != "symbol"
             ]
 
-        elif mode.lower() == "short":
+        elif mode_value == "short":
             filtered = [
                 text for text in filtered
                 if "long" not in text.get("title", "").lower()
-            ]   
+                and text.get("language", "").lower() != "symbol"
+            ]
 
-    return filtered
+        elif mode_value in ["symbol", "special"]:
+            filtered = [
+                text for text in filtered
+                if text.get("language", "").lower() == "symbol"
+            ]
+
+        elif mode_value in ["ai", "custom"]:
+            db_ids = {int(text.id) for text in db_texts}
+            filtered = [
+                text for text in filtered
+                if int(text.get("id")) in db_ids
+            ]
+
+    return sorted(filtered, key=lambda item: int(item.get("id", 0)))
 
 
 @app.get("/texts/{text_id}", tags=["Practice"])
-def get_text_detail(text_id: int):
-    texts = load_practice_data()
+def get_text_detail(
+    text_id: int,
+    db: Session = Depends(get_db)
+):
+    # 1. DB에서 먼저 찾기
+    db_text = db.query(models.PracticeText).filter(
+        models.PracticeText.id == int(text_id)
+    ).first()
 
-    for text in texts:
-        if int(text.get("id")) == text_id:
-            return text
+    if db_text:
+        return serialize_practice_text(db_text)
+
+    # 2. DB에 없으면 기존 practice_data.json에서 찾기
+    json_text = find_json_practice_text(text_id)
+
+    if json_text:
+        return json_text
 
     raise HTTPException(status_code=404, detail="해당 예문을 찾을 수 없습니다.")
 
@@ -962,13 +1086,52 @@ def get_text_detail(text_id: int):
 # Record
 # -------------------------
 @app.post("/records", tags=["Record"])
-def create_record(record: dict):
-
+def create_record(
+    record: dict,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
     print("받은 데이터:", record)
 
+    text_id = record.get("text_id")
+
+    if text_id is None:
+        raise HTTPException(status_code=400, detail="text_id가 필요합니다.")
+
+    practice_text = ensure_practice_text_exists(int(text_id), db)
+
+    if not practice_text:
+        raise HTTPException(status_code=404, detail="연습 텍스트를 찾을 수 없습니다.")
+
+    db_record = models.Record(
+        user_id=current_user.id,
+        text_id=practice_text.id,
+        typing_speed=int(record.get("typing_speed", 0) or 0),
+        accuracy=float(record.get("accuracy", 0) or 0),
+        duration=int(record.get("duration", 0) or 0),
+        total_chars=int(record.get("total_chars", 0) or 0),
+        correct_chars=int(record.get("correct_chars", 0) or 0),
+        mistake_count=int(record.get("mistake_count", 0) or 0),
+    )
+
+    db.add(db_record)
+    db.commit()
+    db.refresh(db_record)
+
+    update_daily_quests_on_record(current_user.id, db_record, db)
+    check_achievements_on_record(current_user.id, db_record, db)
+
     return {
-        "id": 1,
-        "message": "기록 저장 완료"
+        "id": db_record.id,
+        "text_id": db_record.text_id,
+        "typing_speed": db_record.typing_speed,
+        "accuracy": db_record.accuracy,
+        "duration": db_record.duration,
+        "total_chars": db_record.total_chars,
+        "correct_chars": db_record.correct_chars,
+        "mistake_count": db_record.mistake_count,
+        "created_at": db_record.created_at,
+        "user_id": db_record.user_id,
     }
 
 
