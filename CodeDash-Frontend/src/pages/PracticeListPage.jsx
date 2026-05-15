@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import Header from "../components/common/Header";
 import { getTexts } from "../api/practiceApi";
 import PracticeTextCard from "../components/practice/PracticeTextCard";
+import AIPracticeGeneratorCard from "../components/practice/AIPracticeGeneratorCard";
+import { createCustomPractice } from "../api/aiApi";
+import { buildAIPracticeRecommendation } from "../utils/aiPracticeRecommendation";
 
 const LANGUAGE_OPTIONS = [
   {
@@ -93,9 +96,29 @@ const PracticeListPage = () => {
   const [selectedContentType, setSelectedContentType] = useState("long");
   const [difficultyLevel, setDifficultyLevel] = useState(2);
   const [texts, setTexts] = useState([]);
+  const [myRecords, setMyRecords] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const selectedDifficulty = difficultyMap[difficultyLevel];
+
+  const aiRecommendation = useMemo(() => {
+    return buildAIPracticeRecommendation(myRecords);
+  }, [myRecords]);
+
+  const handleGenerateAIPractice = async ({ language, difficulty, topic }) => {
+    const result = await createCustomPractice({
+      language,
+      difficulty,
+      topic,
+    });
+
+    return result;
+  };
+
+  const handleStartGeneratedPractice = (practiceId) => {
+    if (!practiceId) return;
+    navigate(`/practice/${practiceId}`);
+  };
 
   useEffect(() => {
     const fetchTexts = async () => {
@@ -107,7 +130,19 @@ const PracticeListPage = () => {
           difficulty: selectedDifficulty,
         });
 
-        setTexts(Array.isArray(data) ? data : []);
+        const textList = Array.isArray(data) ? data : [];
+
+        setTexts(textList);
+
+        // 현재 records API를 따로 연결하지 않은 상태에서도 AI 추천 카드가 동작하도록
+        // 문제 목록을 기반으로 최소 추천 데이터를 구성한다.
+        setMyRecords(
+          textList.map((text) => ({
+            language: text.language,
+            accuracy: 0,
+            typing_speed: 0,
+          }))
+        );
       } catch (error) {
         console.error("문제 목록 조회 실패:", error);
         setTexts([]);
@@ -192,7 +227,7 @@ const PracticeListPage = () => {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Language Selection */}
           <section className="lg:col-span-8">
-            <div className="h-full rounded-3xl bg-slate-100 p-8">
+            <div className="rounded-3xl bg-slate-100 p-8">
               <div className="mb-8 flex items-end justify-between">
                 <div>
                   <span className="mb-2 block text-xs font-bold uppercase tracking-[0.2em] text-blue-700">
@@ -241,11 +276,22 @@ const PracticeListPage = () => {
                 })}
               </div>
             </div>
+
+            {/* AI 맞춤형 코드 생성 카드 */}
+            <div className="mt-8">
+              <AIPracticeGeneratorCard
+                selectedLanguage={selectedLanguageLabel}
+                selectedDifficulty={selectedDifficulty}
+                recommendation={aiRecommendation}
+                onGenerate={handleGenerateAIPractice}
+                onStartPractice={handleStartGeneratedPractice}
+              />
+            </div>
           </section>
 
           {/* Content Mode */}
-          <aside className="flex flex-col gap-8 lg:col-span-4">
-            <div className="flex-1 rounded-3xl bg-slate-200 p-8">
+          <aside className="lg:col-span-4">
+  <div className="sticky top-28 rounded-3xl bg-slate-200 p-8">
               <span className="mb-2 block text-xs font-bold uppercase tracking-[0.2em] text-blue-700">
                 Step 02
               </span>
@@ -294,37 +340,6 @@ const PracticeListPage = () => {
               </div>
             </div>
 
-            {/* Mini Game — 배틀 페이지의 두 모드로 직접 진입 */}
-            <div className="relative overflow-hidden rounded-3xl bg-indigo-600 p-8 text-white">
-              <div className="relative z-10">
-                <span className="mb-2 block text-xs font-bold uppercase tracking-[0.2em] text-white/80">
-                  Mini Game
-                </span>
-                <h2 className="mb-6 text-2xl font-bold">미니게임</h2>
-
-                <div className="flex gap-3">
-                  <Link
-                    to="/battle"
-                    state={{ initialMode: "NORMAL" }}
-                    className="flex flex-1 flex-col items-center rounded-2xl bg-white/20 px-2 py-3 text-center transition-colors hover:bg-white/30"
-                  >
-                    <span className="mb-1 text-xl">🎮</span>
-                    <span className="text-sm font-bold">일반 모드</span>
-                  </Link>
-
-                  <Link
-                    to="/battle"
-                    state={{ initialMode: "RANKING" }}
-                    className="flex flex-1 flex-col items-center rounded-2xl bg-white/20 px-2 py-3 text-center transition-colors hover:bg-white/30"
-                  >
-                    <span className="mb-1 text-xl">🏆</span>
-                    <span className="text-sm font-bold">랭킹 모드</span>
-                  </Link>
-                </div>
-              </div>
-
-              <div className="absolute -bottom-8 -right-8 h-32 w-32 rounded-full bg-white/10 blur-3xl" />
-            </div>
           </aside>
         </div>
 
