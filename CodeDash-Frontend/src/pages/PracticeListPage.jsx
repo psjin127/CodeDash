@@ -29,8 +29,8 @@ const LANGUAGE_OPTIONS = [
 ];
 
 const CONTENT_TYPES = [
-  { key: "short", label: "짧은 글", sub: "단문 위주" },
-  { key: "long", label: "긴 글 (코드 블록)", sub: "추천" },
+  { key: "short", label: "짧은 글", sub: "10줄 이하" },
+  { key: "long", label: "긴 글 (코드 블록)", sub: "11줄 이상" },
   { key: "symbol", label: "특수 기호", sub: "집중 훈련" },
 ];
 
@@ -38,6 +38,14 @@ const difficultyMap = {
   1: "Easy",
   2: "Normal",
   3: "Hard",
+};
+
+const getCodeLineCount = (content) => {
+  if (!content) return 0;
+
+  return content
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== "").length;
 };
 
 const PracticeListPage = () => {
@@ -83,21 +91,21 @@ const PracticeListPage = () => {
     return found ? found.label : selectedContentType;
   }, [selectedContentType]);
 
-  // 콘텐츠 유형 프론트 필터링
   const filteredTexts = useMemo(() => {
     if (!Array.isArray(texts)) return [];
 
     if (selectedContentType === "short") {
-      return texts.filter((text) => (text.content?.length || 0) <= 500);
+      return texts.filter((text) => getCodeLineCount(text.content) <= 10);
     }
 
     if (selectedContentType === "long") {
-      return texts.filter((text) => (text.content?.length || 0) > 500);
+      return texts.filter((text) => getCodeLineCount(text.content) >= 11);
     }
 
     if (selectedContentType === "symbol") {
       return texts.filter((text) => {
         const content = text.content || "";
+
         const specialCount =
           (content.match(/[{}[\]();,.<>!=+\-*/%&|]/g) || []).length;
 
@@ -192,7 +200,7 @@ const PracticeListPage = () => {
           </section>
 
           {/* Content Mode */}
-          <aside className="lg:col-span-4 flex flex-col gap-8">
+          <aside className="flex flex-col gap-8 lg:col-span-4">
             <div className="flex-1 rounded-3xl bg-slate-200 p-8">
               <span className="mb-2 block text-xs font-bold uppercase tracking-[0.2em] text-blue-700">
                 Step 02
@@ -276,73 +284,88 @@ const PracticeListPage = () => {
           </aside>
         </div>
 
-{/* Difficulty & Settings Bottom Bar */}
-<section className="mt-12 rounded-3xl bg-slate-100 p-10">
-  <div className="flex flex-col items-center justify-between gap-10 md:flex-row">
+        {/* Difficulty & Settings Bottom Bar */}
+        <section className="mt-12 rounded-3xl bg-slate-100 p-10">
+          <div className="flex flex-col items-center justify-between gap-10 md:flex-row">
+            {/* 왼쪽: 슬라이드 영역 */}
+            <div className="w-full flex-1">
+              <h3 className="mb-6 flex items-center text-lg font-bold">
+                <span className="mr-2">⚙</span> 난이도 조절
+              </h3>
 
-    {/* 왼쪽: 슬라이드 영역 */}
-    <div className="w-full flex-1">
-      <h3 className="mb-6 flex items-center text-lg font-bold">
-        <span className="mr-2">⚙</span> 난이도 조절
-      </h3>
+              <div className="relative pt-1">
+                <input
+                  type="range"
+                  min="1"
+                  max="3"
+                  step="1"
+                  value={difficultyLevel}
+                  onChange={(e) => setDifficultyLevel(Number(e.target.value))}
+                  className="h-2 w-full cursor-pointer appearance-none rounded-lg accent-blue-700"
+                />
 
-      <div className="relative pt-1">
-        <input
-          type="range"
-          min="1"
-          max="3"
-          step="1"
-          value={difficultyLevel}
-          onChange={(e) => setDifficultyLevel(Number(e.target.value))}
-          className="h-2 w-full cursor-pointer appearance-none rounded-lg accent-blue-700"
-        />
+                <div className="mt-4 flex justify-between px-1">
+                  <span
+                    className={`text-xs font-bold ${
+                      difficultyLevel === 1
+                        ? "text-blue-700"
+                        : "text-slate-500"
+                    }`}
+                  >
+                    Easy
+                  </span>
+                  <span
+                    className={`text-xs font-bold ${
+                      difficultyLevel === 2
+                        ? "text-blue-700"
+                        : "text-slate-500"
+                    }`}
+                  >
+                    Normal
+                  </span>
+                  <span
+                    className={`text-xs font-bold ${
+                      difficultyLevel === 3
+                        ? "text-blue-700"
+                        : "text-slate-500"
+                    }`}
+                  >
+                    Hard
+                  </span>
+                </div>
+              </div>
+            </div>
 
-        <div className="mt-4 flex justify-between px-1">
-          <span className={`text-xs font-bold ${difficultyLevel === 1 ? "text-blue-700" : "text-slate-500"}`}>
-            Easy
-          </span>
-          <span className={`text-xs font-bold ${difficultyLevel === 2 ? "text-blue-700" : "text-slate-500"}`}>
-            Normal
-          </span>
-          <span className={`text-xs font-bold ${difficultyLevel === 3 ? "text-blue-700" : "text-slate-500"}`}>
-            Hard
-          </span>
-        </div>
-      </div>
-    </div>
+            <div className="flex min-w-[420px] flex-none items-center gap-6">
+              <div className="hidden min-w-[320px] text-right sm:block">
+                <p className="text-sm font-medium text-slate-500">
+                  현재 설정된 연습
+                </p>
 
-    
-    <div className="flex flex-none items-center gap-6 min-w-[420px]">
+                <p className="w-[280px] whitespace-nowrap text-lg font-bold text-slate-900">
+                  {selectedLanguageLabel} · {selectedContentTypeLabel} ·{" "}
+                  {selectedDifficulty}
+                </p>
 
-   
-      <div className="hidden text-right sm:block min-w-[320px]">
-        <p className="text-sm font-medium text-slate-500">
-          현재 설정된 연습
-        </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {loading
+                    ? "문제를 불러오는 중..."
+                    : `연결된 문제 수: ${filteredTexts.length}개`}
+                </p>
+              </div>
 
-        
-        <p className="text-lg font-bold text-slate-900 w-[280px] whitespace-nowrap">
-          {selectedLanguageLabel} · {selectedContentTypeLabel} · {selectedDifficulty}
-        </p>
+              <button
+                type="button"
+                onClick={handleStartPractice}
+                className="flex items-center rounded-2xl bg-gradient-to-r from-blue-700 to-blue-500 px-12 py-5 text-xl font-bold text-white shadow-xl transition-all hover:scale-[1.02] active:scale-95"
+              >
+                연습 시작하기
+                <span className="ml-2">▶</span>
+              </button>
+            </div>
+          </div>
+        </section>
 
-        <p className="mt-1 text-xs text-slate-500">
-          {loading
-            ? "문제를 불러오는 중..."
-            : `연결된 문제 수: ${filteredTexts.length}개`}
-        </p>
-      </div>
-
-      <button
-        type="button"
-        onClick={handleStartPractice}
-        className="flex items-center rounded-2xl bg-gradient-to-r from-blue-700 to-blue-500 px-12 py-5 text-xl font-bold text-white shadow-xl transition-all hover:scale-[1.02] active:scale-95"
-      >
-        연습 시작하기
-        <span className="ml-2">▶</span>
-      </button>
-    </div>
-  </div>
-</section>
         {/* 추천 문제 목록 */}
         <section className="mt-12">
           <div className="mb-6 flex items-end justify-between">

@@ -59,6 +59,7 @@ class PracticeTextCreate(BaseModel):
 class PracticeTextSummary(BaseModel):
     id: int
     title: str
+    content: str
     language: str
     difficulty: str
 
