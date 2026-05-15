@@ -644,4 +644,29 @@
     "difficulty": "hard",
     "content": "import java.time.LocalDateTime;\n\npublic class Main {\n    public static void main(String[] args) {\n        LocalDateTime now = LocalDateTime.now();\n\n        System.out.println(\"Current Time\");\n        System.out.println(now.getYear());\n        System.out.println(now.getMonthValue());\n        System.out.println(now.getDayOfMonth());\n\n        int hour = now.getHour();\n        int minute = now.getMinute();\n\n        System.out.println(\"Hour\");\n        System.out.println(hour);\n\n        System.out.println(\"Minute\");\n        System.out.println(minute);\n\n        System.out.println(\"Time Output Complete\");\n    }\n}"
   }
+  ,
+  {
+    "id": 1001,
+    "title": "Python 특수기호 집중훈련",
+    "language": "python",
+    "difficulty": "normal",
+    "type": "symbol",
+    "content": ": # _ [ ] { } ( ) + - * / // % ** == != < > <= >= = += -= *= /= , ."
+  },
+  {
+    "id": 1002,
+    "title": "C 특수기호 집중훈련",
+    "language": "c",
+    "difficulty": "normal",
+    "type": "symbol",
+    "content": "; { } ( ) [ ] # < > * & -> . ++ -- = == != && || ! , + - / %"
+  },
+  {
+    "id": 1003,
+    "title": "Java 특수기호 집중훈련",
+    "language": "java",
+    "difficulty": "normal",
+    "type": "symbol",
+    "content": "; { } ( ) [ ] . @ + - * / % = == != < > <= >= && || ! ? : , += -="
+  }
 ]
