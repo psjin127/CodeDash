@@ -8,6 +8,7 @@ import PracticePage from "../pages/PracticePage";
 import ResultPage from "../pages/ResultPage";
 import MyPage from "../pages/MyPage";
 import BattlePage from "../pages/BattlePage";
+import PointShopPage from "../pages/PointShopPage";
 
 const AppRouter = () => {
   return (
@@ -18,6 +19,7 @@ const AppRouter = () => {
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/practice" element={<PracticeListPage />} />
         <Route path="/mypage" element={<MyPage />} />
+        <Route path="/shop" element={<PointShopPage />} />
         <Route
           path="/battle"
           element={

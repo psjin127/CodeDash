@@ -22,14 +22,20 @@ const NAV_ITEMS = [
   },
   {
     label: "포인트 상점",
-    path: "/mypage",
-    match: (pathname) => pathname.startsWith("/mypage"),
+    path: "/shop",
+    match: (pathname) => pathname.startsWith("/shop"),
   },
 ];
 
 const Header = () => {
   const { isAuthenticated, user, logout } = useAuth();
   const location = useLocation();
+
+  const userPoint =
+    user?.points ??
+    user?.point ??
+    user?.p ??
+    0;
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur-md">
@@ -69,7 +75,12 @@ const Header = () => {
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="hidden text-sm text-slate-500 sm:inline">⌕</span>
+          {isAuthenticated && (
+            <div className="hidden items-center rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold text-slate-700 sm:flex">
+              {Number(userPoint).toLocaleString()}
+              <span className="ml-1 text-blue-600">P</span>
+            </div>
+          )}
 
           {isAuthenticated ? (
             <>
@@ -77,7 +88,7 @@ const Header = () => {
                 to="/mypage"
                 className="rounded-full bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700"
               >
-                {user?.nickname || "프로필"}
+                {user?.nickname || user?.username || "프로필"}
               </Link>
 
               <button
