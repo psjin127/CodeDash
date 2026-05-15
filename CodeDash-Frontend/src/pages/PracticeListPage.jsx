@@ -29,8 +29,8 @@ const LANGUAGE_OPTIONS = [
 ];
 
 const CONTENT_TYPES = [
-  { key: "short", label: "짧은 글", sub: "10줄 이하" },
-  { key: "long", label: "긴 글 (코드 블록)", sub: "11줄 이상" },
+  { key: "short", label: "짧은 글", sub: "언어별 기준" },
+  { key: "long", label: "긴 글 (코드 블록)", sub: "언어별 기준" },
   { key: "symbol", label: "특수 기호", sub: "집중 훈련" },
 ];
 
@@ -43,9 +43,47 @@ const difficultyMap = {
 const getCodeLineCount = (content) => {
   if (!content) return 0;
 
-  return content
-    .split(/\r?\n/)
-    .filter((line) => line.trim() !== "").length;
+  return content.split(/\r?\n/).length;
+};
+
+const getPracticeLengthType = (text) => {
+  const lineCount = getCodeLineCount(text.content);
+  const language = String(text.language || "").toLowerCase();
+
+  if (language === "python") {
+    return lineCount <= 10 ? "short" : "long";
+  }
+
+  if (language === "c") {
+    return lineCount <= 14 ? "short" : "long";
+  }
+
+  if (language === "java") {
+    return lineCount <= 16 ? "short" : "long";
+  }
+
+  return lineCount <= 10 ? "short" : "long";
+};
+
+const getPracticeNumber = (title) => {
+  if (!title) return 999;
+
+  const match = String(title).match(/(\d+)$/);
+
+  return match ? Number(match[1]) : 999;
+};
+
+const sortPracticeTexts = (list) => {
+  return [...list].sort((a, b) => {
+    const numberA = getPracticeNumber(a.title);
+    const numberB = getPracticeNumber(b.title);
+
+    if (numberA !== numberB) {
+      return numberA - numberB;
+    }
+
+    return String(a.title || "").localeCompare(String(b.title || ""));
+  });
 };
 
 const PracticeListPage = () => {
@@ -95,25 +133,31 @@ const PracticeListPage = () => {
     if (!Array.isArray(texts)) return [];
 
     if (selectedContentType === "short") {
-      return texts.filter((text) => getCodeLineCount(text.content) <= 10);
+      return sortPracticeTexts(
+        texts.filter((text) => getPracticeLengthType(text) === "short")
+      );
     }
 
     if (selectedContentType === "long") {
-      return texts.filter((text) => getCodeLineCount(text.content) >= 11);
+      return sortPracticeTexts(
+        texts.filter((text) => getPracticeLengthType(text) === "long")
+      );
     }
 
     if (selectedContentType === "symbol") {
-      return texts.filter((text) => {
-        const content = text.content || "";
+      return sortPracticeTexts(
+        texts.filter((text) => {
+          const content = text.content || "";
 
-        const specialCount =
-          (content.match(/[{}[\]();,.<>!=+\-*/%&|]/g) || []).length;
+          const specialCount =
+            (content.match(/[{}[\]();,.<>!=+\-*/%&|]/g) || []).length;
 
-        return specialCount >= 50;
-      });
+          return specialCount >= 50;
+        })
+      );
     }
 
-    return texts;
+    return sortPracticeTexts(texts);
   }, [texts, selectedContentType]);
 
   const handleStartPractice = () => {
