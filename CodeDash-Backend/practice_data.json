@@ -1,0 +1,647 @@
+[
+  {
+    "id": 1,
+    "title": "Python Easy 1",
+    "language": "python",
+    "difficulty": "easy",
+    "content": "name = \"Alice\"\nprint(\"Hello\")\nprint(name)"
+  },
+  {
+    "id": 2,
+    "title": "Python Easy 2",
+    "language": "python",
+    "difficulty": "easy",
+    "content": "message = \"Hello Python\"\nfor ch in message:\n    print(ch)"
+  },
+  {
+    "id": 3,
+    "title": "Python Easy 3",
+    "language": "python",
+    "difficulty": "easy",
+    "content": "for i in range(3):\n    print(i)\nprint(\"Done\")"
+  },
+  {
+    "id": 4,
+    "title": "Python Easy 4",
+    "language": "python",
+    "difficulty": "easy",
+    "content": "age = 22\n\nif age >= 20:\n    print(\"Adult\")"
+  },
+  {
+    "id": 5,
+    "title": "Python Easy 5",
+    "language": "python",
+    "difficulty": "easy",
+    "content": "items = [\"pen\", \"book\"]\nprint(items[0])\nprint(len(items))"
+  },
+  {
+    "id": 6,
+    "title": "Python Normal 1",
+    "language": "python",
+    "difficulty": "normal",
+    "content": "numbers = [1, 2, 3, 4]\ntotal = 0\n\nfor n in numbers:\n    total += n\n\nprint(total)"
+  },
+  {
+    "id": 7,
+    "title": "Python Normal 2",
+    "language": "python",
+    "difficulty": "normal",
+    "content": "def greet(name):\n    print(\"Hello\", name)\n\nuser = \"Tom\"\ngreet(user)\nprint(\"Welcome\")"
+  },
+  {
+    "id": 8,
+    "title": "Python Normal 3",
+    "language": "python",
+    "difficulty": "normal",
+    "content": "score = 85\n\nif score >= 90:\n    print(\"A\")\nelse:\n    print(\"B\")"
+  },
+  {
+    "id": 9,
+    "title": "Python Normal 4",
+    "language": "python",
+    "difficulty": "normal",
+    "content": "data = {\"id\": 1, \"name\": \"Kim\"}\n\nfor key in data:\n    print(key)\n    print(data[key])"
+  },
+  {
+    "id": 10,
+    "title": "Python Normal 5",
+    "language": "python",
+    "difficulty": "normal",
+    "content": "text = \"python typing\"\n\nfor ch in text:\n    if ch != \" \":\n        print(ch)"
+  },
+  {
+    "id": 11,
+    "title": "Python Hard 1",
+    "language": "python",
+    "difficulty": "hard",
+    "content": "class User:\n    def __init__(self, name):\n        self.name = name\n\n    def login(self):\n        print(self.name, \"logged in\")\n\nuser = User(\"Alice\")\nuser.login()"
+  },
+  {
+    "id": 12,
+    "title": "Python Hard 2",
+    "language": "python",
+    "difficulty": "hard",
+    "content": "numbers = [12, 4, 8, 20]\nlargest = numbers[0]\n\nfor n in numbers:\n    if n > largest:\n        largest = n\n\nprint(largest)"
+  },
+  {
+    "id": 13,
+    "title": "Python Hard 3",
+    "language": "python",
+    "difficulty": "hard",
+    "content": "try:\n    file = open(\"data.txt\", \"r\")\n    content = file.read()\n    print(content)\nexcept FileNotFoundError:\n    print(\"File not found\")"
+  },
+  {
+    "id": 14,
+    "title": "Python Hard 4",
+    "language": "python",
+    "difficulty": "hard",
+    "content": "students = [\"Kim\", \"Lee\", \"Park\"]\n\nfor idx, name in enumerate(students):\n    print(idx, name)\n\nprint(\"Total:\", len(students))"
+  },
+  {
+    "id": 15,
+    "title": "Python Hard 5",
+    "language": "python",
+    "difficulty": "hard",
+    "content": "import datetime\n\nnow = datetime.datetime.now()\n\nprint(now.year)\nprint(now.month)\nprint(now.day)\nprint(now.hour)"
+  },
+  {
+    "id": 16,
+    "title": "Python Long Easy 1",
+    "language": "python",
+    "difficulty": "easy",
+    "type": "long",
+    "content": "name = \"Alice\"\nage = 22\ncity = \"Seoul\"\n\nprint(\"User Info\")\nprint(name)\nprint(age)\nprint(city)\n\nskills = [\"Python\", \"SQL\", \"HTML\"]\n\nfor skill in skills:\n    print(skill)\n\nprint(\"End\")"
+  },
+  {
+    "id": 17,
+    "title": "Python Long Easy 2",
+    "language": "python",
+    "difficulty": "easy",
+    "type": "long",
+    "content": "numbers = [1, 2, 3, 4, 5]\n\nprint(\"Numbers\")\n\nfor n in numbers:\n    print(n)\n\nsum_value = 0\n\nfor n in numbers:\n    sum_value += n\n\nprint(\"Total\")\nprint(sum_value)\nprint(\"Complete\")"
+  },
+  {
+    "id": 18,
+    "title": "Python Long Easy 3",
+    "language": "python",
+    "difficulty": "easy",
+    "type": "long",
+    "content": "fruits = [\"apple\", \"banana\", \"orange\"]\n\nprint(\"Fruit List\")\n\nfor fruit in fruits:\n    print(fruit)\n\ncount = len(fruits)\n\nprint(\"Count\")\nprint(count)\n\nif count > 2:\n    print(\"Many fruits\")\n\nprint(\"Done\")"
+  },
+  {
+    "id": 19,
+    "title": "Python Long Easy 4",
+    "language": "python",
+    "difficulty": "easy",
+    "type": "long",
+    "content": "score = 85\n\nprint(\"Score Check\")\n\nif score >= 90:\n    print(\"A\")\nelif score >= 80:\n    print(\"B\")\nelse:\n    print(\"C\")\n\nprint(\"Finished\")\nprint(score)\nprint(\"Result Complete\")"
+  },
+  {
+    "id": 20,
+    "title": "Python Long Easy 5",
+    "language": "python",
+    "difficulty": "easy",
+    "type": "long",
+    "content": "message = \"Python Typing Practice\"\n\nprint(message)\n\nfor ch in message:\n    print(ch)\n\nlength = len(message)\n\nprint(\"Length\")\nprint(length)\nprint(\"Typing End\")\nprint(\"Good Job\")"
+  },
+  {
+    "id": 21,
+    "title": "Python Long Normal 1",
+    "language": "python",
+    "difficulty": "normal",
+    "type": "long",
+    "content": "students = [\"Kim\", \"Lee\", \"Park\", \"Choi\"]\nscores = [90, 85, 88, 95]\n\ntotal = 0\n\nfor score in scores:\n    total += score\n\naverage = total / len(scores)\n\nprint(\"Student Scores\")\n\nfor i in range(len(students)):\n    print(students[i], scores[i])\n\nprint(\"Average\")\nprint(average)\nprint(\"Complete\")"
+  },
+  {
+    "id": 22,
+    "title": "Python Long Normal 2",
+    "language": "python",
+    "difficulty": "normal",
+    "type": "long",
+    "content": "def greet(name):\n    print(\"Hello\", name)\n\nusers = [\"Alice\", \"Tom\", \"Jane\"]\n\nfor user in users:\n    greet(user)\n\nprint(\"User Count\")\nprint(len(users))\n\nif len(users) > 2:\n    print(\"Many Users\")\nelse:\n    print(\"Few Users\")\n\nprint(\"Program End\")"
+  },
+  {
+    "id": 23,
+    "title": "Python Long Normal 3",
+    "language": "python",
+    "difficulty": "normal",
+    "type": "long",
+    "content": "products = {\n    \"mouse\": 15000,\n    \"keyboard\": 30000,\n    \"monitor\": 200000\n}\n\nprint(\"Product List\")\n\nfor name in products:\n    print(name)\n    print(products[name])\n\nprint(\"Check Complete\")\nprint(len(products))\nprint(\"Store End\")"
+  },
+  {
+    "id": 24,
+    "title": "Python Long Normal 4",
+    "language": "python",
+    "difficulty": "normal",
+    "type": "long",
+    "content": "numbers = [3, 8, 12, 20, 7]\n\nlargest = numbers[0]\n\nfor number in numbers:\n    if number > largest:\n        largest = number\n\nprint(\"Largest Number\")\nprint(largest)\n\nsmallest = min(numbers)\n\nprint(\"Smallest Number\")\nprint(smallest)\nprint(\"Search Complete\")"
+  },
+  {
+    "id": 25,
+    "title": "Python Long Normal 5",
+    "language": "python",
+    "difficulty": "normal",
+    "type": "long",
+    "content": "text = \"developer typing practice\"\n\nvowels = 0\n\nfor ch in text:\n    if ch in \"aeiou\":\n        vowels += 1\n\nprint(\"Text\")\nprint(text)\n\nprint(\"Vowel Count\")\nprint(vowels)\n\nprint(\"Typing Finished\")"
+  },
+  {
+    "id": 26,
+    "title": "Python Long Hard 1",
+    "language": "python",
+    "difficulty": "hard",
+    "type": "long",
+    "content": "class User:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n        self.logged_in = False\n\n    def login(self):\n        self.logged_in = True\n        print(self.name, \"logged in\")\n\n    def info(self):\n        print(\"Name:\", self.name)\n        print(\"Age:\", self.age)\n\nuser1 = User(\"Alice\", 22)\n\nuser1.login()\nuser1.info()\n\nprint(user1.logged_in)\nprint(\"Program Complete\")"
+  },
+  {
+    "id": 27,
+    "title": "Python Long Hard 2",
+    "language": "python",
+    "difficulty": "hard",
+    "type": "long",
+    "content": "def factorial(n):\n    result = 1\n\n    for i in range(1, n + 1):\n        result *= i\n\n    return result\n\nnumbers = [3, 4, 5]\n\nfor number in numbers:\n    value = factorial(number)\n\n    print(\"Number:\", number)\n    print(\"Factorial:\", value)\n\nprint(\"Calculation End\")"
+  },
+  {
+    "id": 28,
+    "title": "Python Long Hard 3",
+    "language": "python",
+    "difficulty": "hard",
+    "type": "long",
+    "content": "students = {\n    \"Kim\": 90,\n    \"Lee\": 82,\n    \"Park\": 95,\n    \"Choi\": 88\n}\n\nhighest_name = \"\"\nhighest_score = 0\n\nfor name in students:\n    score = students[name]\n\n    if score > highest_score:\n        highest_score = score\n        highest_name = name\n\nprint(\"Top Student\")\nprint(highest_name)\nprint(highest_score)\n\nprint(\"Search Finished\")"
+  },
+  {
+    "id": 29,
+    "title": "Python Long Hard 4",
+    "language": "python",
+    "difficulty": "hard",
+    "type": "long",
+    "content": "tasks = [\n    {\"title\": \"Study Python\", \"done\": true},\n    {\"title\": \"Typing Practice\", \"done\": false},\n    {\"title\": \"Database Homework\", \"done\": true}\n]\n\ncompleted = 0\n\nfor task in tasks:\n    print(task[\"title\"])\n\n    if task[\"done\"]:\n        completed += 1\n\nprint(\"Completed Tasks\")\nprint(completed)\n\nprint(\"Task Check End\")"
+  },
+  {
+    "id": 30,
+    "title": "Python Long Hard 5",
+    "language": "python",
+    "difficulty": "hard",
+    "type": "long",
+    "content": "import datetime\n\nnow = datetime.datetime.now()\n\nprint(\"Current Time\")\nprint(now.year)\nprint(now.month)\nprint(now.day)\n\nhours = now.hour\nminutes = now.minute\n\nprint(\"Hour\")\nprint(hours)\n\nprint(\"Minute\")\nprint(minutes)\n\nprint(\"Time Output Complete\")"
+  },
+  {
+    "id": 31,
+    "title": "C Easy 1",
+    "language": "c",
+    "difficulty": "easy",
+    "content": "#include <stdio.h>\n\nint main() {\n    printf(\"Hello World\");\n    return 0;\n}"
+  },
+  {
+    "id": 32,
+    "title": "C Easy 2",
+    "language": "c",
+    "difficulty": "easy",
+    "content": "#include <stdio.h>\n\nint main() {\n    int x = 10;\n    int y = 20;\n    printf(\"%d\", x + y);\n    return 0;\n}"
+  },
+  {
+    "id": 33,
+    "title": "C Easy 3",
+    "language": "c",
+    "difficulty": "easy",
+    "content": "#include <stdio.h>\n\nint main() {\n    int age = 22;\n\n    if(age >= 20) {\n        printf(\"Adult\");\n    }\n\n    return 0;\n}"
+  },
+  {
+    "id": 34,
+    "title": "C Easy 4",
+    "language": "c",
+    "difficulty": "easy",
+    "content": "#include <stdio.h>\n\nint main() {\n    for(int i = 0; i < 3; i++) {\n        printf(\"%d\\\\n\", i);\n    }\n\n    printf(\"Done\");\n    return 0;\n}"
+  },
+  {
+    "id": 35,
+    "title": "C Easy 5",
+    "language": "c",
+    "difficulty": "easy",
+    "content": "#include <stdio.h>\n\nint main() {\n    char items[][10] = {\"pen\", \"book\"};\n\n    printf(\"%s\\\\n\", items[0]);\n    printf(\"%d\", 2);\n\n    return 0;\n}"
+  },
+  {
+    "id": 36,
+    "title": "C Normal 1",
+    "language": "c",
+    "difficulty": "normal",
+    "content": "#include <stdio.h>\n\nint main() {\n    int numbers[] = {1, 2, 3, 4};\n    int total = 0;\n\n    for(int i = 0; i < 4; i++) {\n        total += numbers[i];\n    }\n\n    printf(\"%d\", total);\n    return 0;\n}"
+  },
+  {
+    "id": 37,
+    "title": "C Normal 2",
+    "language": "c",
+    "difficulty": "normal",
+    "content": "#include <stdio.h>\n\nvoid greet(char name[]) {\n    printf(\"Hello %s\\\\n\", name);\n}\n\nint main() {\n    char user[] = \"Tom\";\n\n    greet(user);\n    printf(\"Welcome\");\n\n    return 0;\n}"
+  },
+  {
+    "id": 38,
+    "title": "C Normal 3",
+    "language": "c",
+    "difficulty": "normal",
+    "content": "#include <stdio.h>\n\nint main() {\n    int score = 85;\n\n    if(score >= 90) {\n        printf(\"A\");\n    } else {\n        printf(\"B\");\n    }\n\n    return 0;\n}"
+  },
+  {
+    "id": 39,
+    "title": "C Normal 4",
+    "language": "c",
+    "difficulty": "normal",
+    "content": "#include <stdio.h>\n\nint main() {\n    char text[] = \"typing\";\n\n    for(int i = 0; text[i] != '\\\\0'; i++) {\n        printf(\"%c\\\\n\", text[i]);\n    }\n\n    return 0;\n}"
+  },
+  {
+    "id": 40,
+    "title": "C Normal 5",
+    "language": "c",
+    "difficulty": "normal",
+    "content": "#include <stdio.h>\n\nint main() {\n    int nums[] = {3, 8, 1, 9};\n    int max = nums[0];\n\n    for(int i = 1; i < 4; i++) {\n        if(nums[i] > max) {\n            max = nums[i];\n        }\n    }\n\n    printf(\"%d\", max);\n    return 0;\n}"
+  },
+  {
+    "id": 41,
+    "title": "C Hard 1",
+    "language": "c",
+    "difficulty": "hard",
+    "content": "#include <stdio.h>\n\nstruct User {\n    char name[20];\n    int age;\n};\n\nint main() {\n    struct User user = {\"Alice\", 22};\n\n    printf(\"%s\\\\n\", user.name);\n    printf(\"%d\", user.age);\n\n    return 0;\n}"
+  },
+  {
+    "id": 42,
+    "title": "C Hard 2",
+    "language": "c",
+    "difficulty": "hard",
+    "content": "#include <stdio.h>\n\nint factorial(int n) {\n    int result = 1;\n\n    for(int i = 1; i <= n; i++) {\n        result *= i;\n    }\n\n    return result;\n}\n\nint main() {\n    printf(\"%d\", factorial(5));\n    return 0;\n}"
+  },
+  {
+    "id": 43,
+    "title": "C Hard 3",
+    "language": "c",
+    "difficulty": "hard",
+    "content": "#include <stdio.h>\n\nint main() {\n    FILE *file = fopen(\"data.txt\", \"r\");\n\n    if(file == NULL) {\n        printf(\"File not found\");\n        return 1;\n    }\n\n    printf(\"File opened\");\n\n    fclose(file);\n    return 0;\n}"
+  },
+  {
+    "id": 44,
+    "title": "C Hard 4",
+    "language": "c",
+    "difficulty": "hard",
+    "content": "#include <stdio.h>\n\nint main() {\n    char students[][10] = {\"Kim\", \"Lee\", \"Park\"};\n\n    for(int i = 0; i < 3; i++) {\n        printf(\"%d %s\\\\n\", i, students[i]);\n    }\n\n    printf(\"Total: %d\", 3);\n\n    return 0;\n}"
+  },
+  {
+    "id": 45,
+    "title": "C Hard 5",
+    "language": "c",
+    "difficulty": "hard",
+    "content": "#include <stdio.h>\n#include <time.h>\n\nint main() {\n    time_t now = time(NULL);\n    struct tm *t = localtime(&now);\n\n    printf(\"%d\\\\n\", t->tm_year + 1900);\n    printf(\"%d\\\\n\", t->tm_mon + 1);\n    printf(\"%d\\\\n\", t->tm_mday);\n    printf(\"%d\\\\n\", t->tm_hour);\n\n    return 0;\n}"
+  },
+  {
+    "id": 46,
+    "title": "C Long Easy 1",
+    "language": "c",
+    "difficulty": "easy",
+    "content": "#include <stdio.h>\n\nint main() {\n    char name[] = \"Alice\";\n    int age = 22;\n    char city[] = \"Seoul\";\n\n    printf(\"User Info\\\\n\");\n    printf(\"%s\\\\n\", name);\n    printf(\"%d\\\\n\", age);\n    printf(\"%s\\\\n\", city);\n\n    char skills[][10] = {\"C\", \"SQL\", \"HTML\"};\n\n    for(int i = 0; i < 3; i++) {\n        printf(\"%s\\\\n\", skills[i]);\n    }\n\n    printf(\"End\");\n    return 0;\n}"
+  },
+  {
+    "id": 47,
+    "title": "C Long Easy 2",
+    "language": "c",
+    "difficulty": "easy",
+    "content": "#include <stdio.h>\n\nint main() {\n    int numbers[] = {1, 2, 3, 4, 5};\n\n    printf(\"Numbers\\\\n\");\n\n    for(int i = 0; i < 5; i++) {\n        printf(\"%d\\\\n\", numbers[i]);\n    }\n\n    int sum = 0;\n\n    for(int i = 0; i < 5; i++) {\n        sum += numbers[i];\n    }\n\n    printf(\"Total\\\\n\");\n    printf(\"%d\\\\n\", sum);\n    printf(\"Complete\");\n\n    return 0;\n}"
+  },
+  {
+    "id": 48,
+    "title": "C Long Easy 3",
+    "language": "c",
+    "difficulty": "easy",
+    "content": "#include <stdio.h>\n\nint main() {\n    char fruits[][10] = {\"apple\", \"banana\", \"orange\"};\n\n    printf(\"Fruit List\\\\n\");\n\n    for(int i = 0; i < 3; i++) {\n        printf(\"%s\\\\n\", fruits[i]);\n    }\n\n    int count = 3;\n\n    printf(\"Count\\\\n\");\n    printf(\"%d\\\\n\", count);\n\n    if(count > 2) {\n        printf(\"Many fruits\\\\n\");\n    }\n\n    printf(\"Done\");\n    return 0;\n}"
+  },
+  {
+    "id": 49,
+    "title": "C Long Easy 4",
+    "language": "c",
+    "difficulty": "easy",
+    "content": "#include <stdio.h>\n\nint main() {\n    int score = 85;\n\n    printf(\"Score Check\\\\n\");\n\n    if(score >= 90) {\n        printf(\"A\\\\n\");\n    } else if(score >= 80) {\n        printf(\"B\\\\n\");\n    } else {\n        printf(\"C\\\\n\");\n    }\n\n    printf(\"Finished\\\\n\");\n    printf(\"%d\\\\n\", score);\n    printf(\"Result Complete\");\n\n    return 0;\n}"
+  },
+  {
+    "id": 50,
+    "title": "C Long Easy 5",
+    "language": "c",
+    "difficulty": "easy",
+    "content": "#include <stdio.h>\n\nint main() {\n    char message[] = \"C Typing Practice\";\n\n    printf(\"%s\\\\n\", message);\n\n    for(int i = 0; message[i] != '\\\\0'; i++) {\n        printf(\"%c\\\\n\", message[i]);\n    }\n\n    int length = 18;\n\n    printf(\"Length\\\\n\");\n    printf(\"%d\\\\n\", length);\n    printf(\"Typing End\\\\n\");\n    printf(\"Good Job\");\n\n    return 0;\n}"
+  },
+  {
+    "id": 51,
+    "title": "C Long Normal 1",
+    "language": "c",
+    "difficulty": "normal",
+    "content": "#include <stdio.h>\n\nint main() {\n    char students[][10] = {\"Kim\", \"Lee\", \"Park\", \"Choi\"};\n    int scores[] = {90, 85, 88, 95};\n\n    int total = 0;\n\n    for(int i = 0; i < 4; i++) {\n        total += scores[i];\n    }\n\n    float average = total / 4.0;\n\n    printf(\"Student Scores\\\\n\");\n\n    for(int i = 0; i < 4; i++) {\n        printf(\"%s %d\\\\n\", students[i], scores[i]);\n    }\n\n    printf(\"Average\\\\n\");\n    printf(\"%.2f\\\\n\", average);\n    printf(\"Complete\");\n\n    return 0;\n}"
+  },
+  {
+    "id": 52,
+    "title": "C Long Normal 2",
+    "language": "c",
+    "difficulty": "normal",
+    "content": "#include <stdio.h>\n\nvoid greet(char name[]) {\n    printf(\"Hello %s\\\\n\", name);\n}\n\nint main() {\n    char users[][10] = {\"Alice\", \"Tom\", \"Jane\"};\n\n    for(int i = 0; i < 3; i++) {\n        greet(users[i]);\n    }\n\n    printf(\"User Count\\\\n\");\n    printf(\"%d\\\\n\", 3);\n\n    if(3 > 2) {\n        printf(\"Many Users\\\\n\");\n    } else {\n        printf(\"Few Users\\\\n\");\n    }\n\n    printf(\"Program End\");\n    return 0;\n}"
+  },
+  {
+    "id": 53,
+    "title": "C Long Normal 3",
+    "language": "c",
+    "difficulty": "normal",
+    "content": "#include <stdio.h>\n\nint main() {\n    char products[][20] = {\"mouse\", \"keyboard\", \"monitor\"};\n    int prices[] = {15000, 30000, 200000};\n\n    printf(\"Product List\\\\n\");\n\n    for(int i = 0; i < 3; i++) {\n        printf(\"%s\\\\n\", products[i]);\n        printf(\"%d\\\\n\", prices[i]);\n    }\n\n    printf(\"Check Complete\\\\n\");\n    printf(\"%d\\\\n\", 3);\n    printf(\"Store End\");\n\n    return 0;\n}"
+  },
+  {
+    "id": 54,
+    "title": "C Long Normal 4",
+    "language": "c",
+    "difficulty": "normal",
+    "content": "#include <stdio.h>\n\nint main() {\n    int numbers[] = {3, 8, 12, 20, 7};\n\n    int largest = numbers[0];\n\n    for(int i = 0; i < 5; i++) {\n        if(numbers[i] > largest) {\n            largest = numbers[i];\n        }\n    }\n\n    int smallest = numbers[0];\n\n    for(int i = 0; i < 5; i++) {\n        if(numbers[i] < smallest) {\n            smallest = numbers[i];\n        }\n    }\n\n    printf(\"Largest Number\\\\n\");\n    printf(\"%d\\\\n\", largest);\n\n    printf(\"Smallest Number\\\\n\");\n    printf(\"%d\\\\n\", smallest);\n\n    printf(\"Search Complete\");\n    return 0;\n}"
+  },
+  {
+    "id": 55,
+    "title": "C Long Normal 5",
+    "language": "c",
+    "difficulty": "normal",
+    "content": "#include <stdio.h>\n\nint main() {\n    char text[] = \"developer typing practice\";\n\n    int vowels = 0;\n\n    for(int i = 0; text[i] != '\\\\0'; i++) {\n        if(text[i] == 'a' || text[i] == 'e' ||\n           text[i] == 'i' || text[i] == 'o' ||\n           text[i] == 'u') {\n            vowels++;\n        }\n    }\n\n    printf(\"Text\\\\n\");\n    printf(\"%s\\\\n\", text);\n\n    printf(\"Vowel Count\\\\n\");\n    printf(\"%d\\\\n\", vowels);\n\n    printf(\"Typing Finished\");\n    return 0;\n}"
+  },
+  {
+    "id": 56,
+    "title": "C Long Hard 1",
+    "language": "c",
+    "difficulty": "hard",
+    "content": "#include <stdio.h>\n\nstruct User {\n    char name[20];\n    int age;\n    int loggedIn;\n};\n\nvoid login(struct User *user) {\n    user->loggedIn = 1;\n    printf(\"%s logged in\\\\n\", user->name);\n}\n\nvoid info(struct User user) {\n    printf(\"Name: %s\\\\n\", user.name);\n    printf(\"Age: %d\\\\n\", user.age);\n}\n\nint main() {\n    struct User user1 = {\"Alice\", 22, 0};\n\n    login(&user1);\n    info(user1);\n\n    printf(\"%d\\\\n\", user1.loggedIn);\n    printf(\"Program Complete\");\n\n    return 0;\n}"
+  },
+  {
+    "id": 57,
+    "title": "C Long Hard 2",
+    "language": "c",
+    "difficulty": "hard",
+    "content": "#include <stdio.h>\n\nint factorial(int n) {\n    int result = 1;\n\n    for(int i = 1; i <= n; i++) {\n        result *= i;\n    }\n\n    return result;\n}\n\nint main() {\n    int numbers[] = {3, 4, 5};\n\n    for(int i = 0; i < 3; i++) {\n        int value = factorial(numbers[i]);\n\n        printf(\"Number: %d\\\\n\", numbers[i]);\n        printf(\"Factorial: %d\\\\n\", value);\n    }\n\n    printf(\"Calculation End\");\n    return 0;\n}"
+  },
+  {
+    "id": 58,
+    "title": "C Long Hard 3",
+    "language": "c",
+    "difficulty": "hard",
+    "content": "#include <stdio.h>\n\nint main() {\n    char students[][10] = {\"Kim\", \"Lee\", \"Park\", \"Choi\"};\n    int scores[] = {90, 82, 95, 88};\n\n    int highestScore = 0;\n    int highestIndex = 0;\n\n    for(int i = 0; i < 4; i++) {\n        if(scores[i] > highestScore) {\n            highestScore = scores[i];\n            highestIndex = i;\n        }\n    }\n\n    printf(\"Top Student\\\\n\");\n    printf(\"%s\\\\n\", students[highestIndex]);\n    printf(\"%d\\\\n\", highestScore);\n\n    printf(\"Search Finished\");\n    return 0;\n}"
+  },
+  {
+    "id": 59,
+    "title": "C Long Hard 4",
+    "language": "c",
+    "difficulty": "hard",
+    "content": "#include <stdio.h>\n\nstruct Task {\n    char title[30];\n    int done;\n};\n\nint main() {\n    struct Task tasks[3] = {\n        {\"Study C\", 1},\n        {\"Typing Practice\", 0},\n        {\"Database Homework\", 1}\n    };\n\n    int completed = 0;\n\n    for(int i = 0; i < 3; i++) {\n        printf(\"%s\\\\n\", tasks[i].title);\n\n        if(tasks[i].done) {\n            completed++;\n        }\n    }\n\n    printf(\"Completed Tasks\\\\n\");\n    printf(\"%d\\\\n\", completed);\n\n    printf(\"Task Check End\");\n    return 0;\n}"
+  },
+  {
+    "id": 60,
+    "title": "C Long Hard 5",
+    "language": "c",
+    "difficulty": "hard",
+    "content": "#include <stdio.h>\n#include <time.h>\n\nint main() {\n    time_t now = time(NULL);\n\n    struct tm *t = localtime(&now);\n\n    printf(\"Current Time\\\\n\");\n    printf(\"%d\\\\n\", t->tm_year + 1900);\n    printf(\"%d\\\\n\", t->tm_mon + 1);\n    printf(\"%d\\\\n\", t->tm_mday);\n\n    int hour = t->tm_hour;\n    int minute = t->tm_min;\n\n    printf(\"Hour\\\\n\");\n    printf(\"%d\\\\n\", hour);\n\n    printf(\"Minute\\\\n\");\n    printf(\"%d\\\\n\", minute);\n\n    printf(\"Time Output Complete\");\n    return 0;\n}"
+  },
+  {
+    "id": 61,
+    "title": "Java Easy 1",
+    "language": "java",
+    "difficulty": "easy",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello World\");\n    }\n}"
+  },
+  {
+    "id": 62,
+    "title": "Java Easy 2",
+    "language": "java",
+    "difficulty": "easy",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        int x = 10;\n        int y = 20;\n\n        System.out.println(x + y);\n    }\n}"
+  },
+  {
+    "id": 63,
+    "title": "Java Easy 3",
+    "language": "java",
+    "difficulty": "easy",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        for(int i = 0; i < 3; i++) {\n            System.out.println(i);\n        }\n\n        System.out.println(\"Done\");\n    }\n}"
+  },
+  {
+    "id": 64,
+    "title": "Java Easy 4",
+    "language": "java",
+    "difficulty": "easy",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        int age = 22;\n\n        if(age >= 20) {\n            System.out.println(\"Adult\");\n        }\n    }\n}"
+  },
+  {
+    "id": 65,
+    "title": "Java Easy 5",
+    "language": "java",
+    "difficulty": "easy",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        String[] items = {\"pen\", \"book\"};\n\n        System.out.println(items[0]);\n        System.out.println(items.length);\n    }\n}"
+  },
+  {
+    "id": 66,
+    "title": "Java Normal 1",
+    "language": "java",
+    "difficulty": "normal",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        int[] numbers = {1, 2, 3, 4};\n        int total = 0;\n\n        for(int n : numbers) {\n            total += n;\n        }\n\n        System.out.println(total);\n    }\n}"
+  },
+  {
+    "id": 67,
+    "title": "Java Normal 2",
+    "language": "java",
+    "difficulty": "normal",
+    "content": "public class Main {\n\n    static void greet(String name) {\n        System.out.println(\"Hello \" + name);\n    }\n\n    public static void main(String[] args) {\n        String user = \"Tom\";\n\n        greet(user);\n        System.out.println(\"Welcome\");\n    }\n}"
+  },
+  {
+    "id": 68,
+    "title": "Java Normal 3",
+    "language": "java",
+    "difficulty": "normal",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        int score = 85;\n\n        if(score >= 90) {\n            System.out.println(\"A\");\n        } else {\n            System.out.println(\"B\");\n        }\n    }\n}"
+  },
+  {
+    "id": 69,
+    "title": "Java Normal 4",
+    "language": "java",
+    "difficulty": "normal",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        String text = \"typing\";\n\n        for(int i = 0; i < text.length(); i++) {\n            System.out.println(text.charAt(i));\n        }\n    }\n}"
+  },
+  {
+    "id": 70,
+    "title": "Java Normal 5",
+    "language": "java",
+    "difficulty": "normal",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        int[] nums = {3, 8, 1, 9};\n        int max = nums[0];\n\n        for(int i = 1; i < nums.length; i++) {\n            if(nums[i] > max) {\n                max = nums[i];\n            }\n        }\n\n        System.out.println(max);\n    }\n}"
+  },
+  {
+    "id": 71,
+    "title": "Java Hard 1",
+    "language": "java",
+    "difficulty": "hard",
+    "content": "class User {\n    String name;\n    int age;\n\n    User(String name, int age) {\n        this.name = name;\n        this.age = age;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        User user = new User(\"Alice\", 22);\n\n        System.out.println(user.name);\n        System.out.println(user.age);\n    }\n}"
+  },
+  {
+    "id": 72,
+    "title": "Java Hard 2",
+    "language": "java",
+    "difficulty": "hard",
+    "content": "public class Main {\n\n    static int factorial(int n) {\n        int result = 1;\n\n        for(int i = 1; i <= n; i++) {\n            result *= i;\n        }\n\n        return result;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(factorial(5));\n    }\n}"
+  },
+  {
+    "id": 73,
+    "title": "Java Hard 3",
+    "language": "java",
+    "difficulty": "hard",
+    "content": "import java.io.File;\n\npublic class Main {\n    public static void main(String[] args) {\n        File file = new File(\"data.txt\");\n\n        if(file.exists()) {\n            System.out.println(\"File found\");\n        } else {\n            System.out.println(\"File not found\");\n        }\n    }\n}"
+  },
+  {
+    "id": 74,
+    "title": "Java Hard 4",
+    "language": "java",
+    "difficulty": "hard",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        String[] students = {\"Kim\", \"Lee\", \"Park\"};\n\n        for(int i = 0; i < students.length; i++) {\n            System.out.println(i + \" \" + students[i]);\n        }\n\n        System.out.println(\"Total: \" + students.length);\n    }\n}"
+  },
+  {
+    "id": 75,
+    "title": "Java Hard 5",
+    "language": "java",
+    "difficulty": "hard",
+    "content": "import java.time.LocalDateTime;\n\npublic class Main {\n    public static void main(String[] args) {\n        LocalDateTime now = LocalDateTime.now();\n\n        System.out.println(now.getYear());\n        System.out.println(now.getMonthValue());\n        System.out.println(now.getDayOfMonth());\n        System.out.println(now.getHour());\n    }\n}"
+  },
+  {
+    "id": 76,
+    "title": "Java Long Easy 1",
+    "language": "java",
+    "difficulty": "easy",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        String name = \"Alice\";\n        int age = 22;\n        String city = \"Seoul\";\n\n        System.out.println(\"User Info\");\n        System.out.println(name);\n        System.out.println(age);\n        System.out.println(city);\n\n        String[] skills = {\"Java\", \"SQL\", \"HTML\"};\n\n        for(String skill : skills) {\n            System.out.println(skill);\n        }\n\n        System.out.println(\"End\");\n    }\n}"
+  },
+  {
+    "id": 77,
+    "title": "Java Long Easy 2",
+    "language": "java",
+    "difficulty": "easy",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        int[] numbers = {1, 2, 3, 4, 5};\n\n        System.out.println(\"Numbers\");\n\n        for(int n : numbers) {\n            System.out.println(n);\n        }\n\n        int sum = 0;\n\n        for(int n : numbers) {\n            sum += n;\n        }\n\n        System.out.println(\"Total\");\n        System.out.println(sum);\n        System.out.println(\"Complete\");\n    }\n}"
+  },
+  {
+    "id": 78,
+    "title": "Java Long Easy 3",
+    "language": "java",
+    "difficulty": "easy",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        String[] fruits = {\"apple\", \"banana\", \"orange\"};\n\n        System.out.println(\"Fruit List\");\n\n        for(String fruit : fruits) {\n            System.out.println(fruit);\n        }\n\n        int count = fruits.length;\n\n        System.out.println(\"Count\");\n        System.out.println(count);\n\n        if(count > 2) {\n            System.out.println(\"Many fruits\");\n        }\n\n        System.out.println(\"Done\");\n    }\n}"
+  },
+  {
+    "id": 79,
+    "title": "Java Long Easy 4",
+    "language": "java",
+    "difficulty": "easy",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        int score = 85;\n\n        System.out.println(\"Score Check\");\n\n        if(score >= 90) {\n            System.out.println(\"A\");\n        } else if(score >= 80) {\n            System.out.println(\"B\");\n        } else {\n            System.out.println(\"C\");\n        }\n\n        System.out.println(\"Finished\");\n        System.out.println(score);\n        System.out.println(\"Result Complete\");\n    }\n}"
+  },
+  {
+    "id": 80,
+    "title": "Java Long Easy 5",
+    "language": "java",
+    "difficulty": "easy",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        String message = \"Java Typing Practice\";\n\n        System.out.println(message);\n\n        for(int i = 0; i < message.length(); i++) {\n            System.out.println(message.charAt(i));\n        }\n\n        int length = message.length();\n\n        System.out.println(\"Length\");\n        System.out.println(length);\n        System.out.println(\"Typing End\");\n        System.out.println(\"Good Job\");\n    }\n}"
+  },
+  {
+    "id": 81,
+    "title": "Java Long Normal 1",
+    "language": "java",
+    "difficulty": "normal",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        String[] students = {\"Kim\", \"Lee\", \"Park\", \"Choi\"};\n        int[] scores = {90, 85, 88, 95};\n\n        int total = 0;\n\n        for(int score : scores) {\n            total += score;\n        }\n\n        double average = total / 4.0;\n\n        System.out.println(\"Student Scores\");\n\n        for(int i = 0; i < students.length; i++) {\n            System.out.println(students[i] + \" \" + scores[i]);\n        }\n\n        System.out.println(\"Average\");\n        System.out.println(average);\n        System.out.println(\"Complete\");\n    }\n}"
+  },
+  {
+    "id": 82,
+    "title": "Java Long Normal 2",
+    "language": "java",
+    "difficulty": "normal",
+    "content": "public class Main {\n\n    static void greet(String name) {\n        System.out.println(\"Hello \" + name);\n    }\n\n    public static void main(String[] args) {\n        String[] users = {\"Alice\", \"Tom\", \"Jane\"};\n\n        for(String user : users) {\n            greet(user);\n        }\n\n        System.out.println(\"User Count\");\n        System.out.println(users.length);\n\n        if(users.length > 2) {\n            System.out.println(\"Many Users\");\n        } else {\n            System.out.println(\"Few Users\");\n        }\n\n        System.out.println(\"Program End\");\n    }\n}"
+  },
+  {
+    "id": 83,
+    "title": "Java Long Normal 3",
+    "language": "java",
+    "difficulty": "normal",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        String[] products = {\"mouse\", \"keyboard\", \"monitor\"};\n        int[] prices = {15000, 30000, 200000};\n\n        System.out.println(\"Product List\");\n\n        for(int i = 0; i < products.length; i++) {\n            System.out.println(products[i]);\n            System.out.println(prices[i]);\n        }\n\n        System.out.println(\"Check Complete\");\n        System.out.println(products.length);\n        System.out.println(\"Store End\");\n    }\n}"
+  },
+  {
+    "id": 84,
+    "title": "Java Long Normal 4",
+    "language": "java",
+    "difficulty": "normal",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        int[] numbers = {3, 8, 12, 20, 7};\n\n        int largest = numbers[0];\n\n        for(int number : numbers) {\n            if(number > largest) {\n                largest = number;\n            }\n        }\n\n        int smallest = numbers[0];\n\n        for(int number : numbers) {\n            if(number < smallest) {\n                smallest = number;\n            }\n        }\n\n        System.out.println(\"Largest Number\");\n        System.out.println(largest);\n\n        System.out.println(\"Smallest Number\");\n        System.out.println(smallest);\n\n        System.out.println(\"Search Complete\");\n    }\n}"
+  },
+  {
+    "id": 85,
+    "title": "Java Long Normal 5",
+    "language": "java",
+    "difficulty": "normal",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        String text = \"developer typing practice\";\n\n        int vowels = 0;\n\n        for(int i = 0; i < text.length(); i++) {\n            char ch = text.charAt(i);\n\n            if(ch == 'a' || ch == 'e' || ch == 'i' ||\n               ch == 'o' || ch == 'u') {\n                vowels++;\n            }\n        }\n\n        System.out.println(\"Text\");\n        System.out.println(text);\n\n        System.out.println(\"Vowel Count\");\n        System.out.println(vowels);\n\n        System.out.println(\"Typing Finished\");\n    }\n}"
+  },
+  {
+    "id": 86,
+    "title": "Java Long Hard 1",
+    "language": "java",
+    "difficulty": "hard",
+    "content": "class User {\n    String name;\n    int age;\n    boolean loggedIn;\n\n    User(String name, int age) {\n        this.name = name;\n        this.age = age;\n        this.loggedIn = false;\n    }\n\n    void login() {\n        loggedIn = true;\n        System.out.println(name + \" logged in\");\n    }\n\n    void info() {\n        System.out.println(\"Name: \" + name);\n        System.out.println(\"Age: \" + age);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        User user1 = new User(\"Alice\", 22);\n\n        user1.login();\n        user1.info();\n\n        System.out.println(user1.loggedIn);\n        System.out.println(\"Program Complete\");\n    }\n}"
+  },
+  {
+    "id": 87,
+    "title": "Java Long Hard 2",
+    "language": "java",
+    "difficulty": "hard",
+    "content": "public class Main {\n\n    static int factorial(int n) {\n        int result = 1;\n\n        for(int i = 1; i <= n; i++) {\n            result *= i;\n        }\n\n        return result;\n    }\n\n    public static void main(String[] args) {\n        int[] numbers = {3, 4, 5};\n\n        for(int number : numbers) {\n            int value = factorial(number);\n\n            System.out.println(\"Number: \" + number);\n            System.out.println(\"Factorial: \" + value);\n        }\n\n        System.out.println(\"Calculation End\");\n    }\n}"
+  },
+  {
+    "id": 88,
+    "title": "Java Long Hard 3",
+    "language": "java",
+    "difficulty": "hard",
+    "content": "public class Main {\n    public static void main(String[] args) {\n        String[] students = {\"Kim\", \"Lee\", \"Park\", \"Choi\"};\n        int[] scores = {90, 82, 95, 88};\n\n        int highestScore = 0;\n        int highestIndex = 0;\n\n        for(int i = 0; i < scores.length; i++) {\n            if(scores[i] > highestScore) {\n                highestScore = scores[i];\n                highestIndex = i;\n            }\n        }\n\n        System.out.println(\"Top Student\");\n        System.out.println(students[highestIndex]);\n        System.out.println(highestScore);\n\n        System.out.println(\"Search Finished\");\n    }\n}"
+  },
+  {
+    "id": 89,
+    "title": "Java Long Hard 4",
+    "language": "java",
+    "difficulty": "hard",
+    "content": "class Task {\n    String title;\n    boolean done;\n\n    Task(String title, boolean done) {\n        this.title = title;\n        this.done = done;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Task[] tasks = {\n            new Task(\"Study Java\", true),\n            new Task(\"Typing Practice\", false),\n            new Task(\"Database Homework\", true)\n        };\n\n        int completed = 0;\n\n        for(Task task : tasks) {\n            System.out.println(task.title);\n\n            if(task.done) {\n                completed++;\n            }\n        }\n\n        System.out.println(\"Completed Tasks\");\n        System.out.println(completed);\n\n        System.out.println(\"Task Check End\");\n    }\n}"
+  },
+  {
+    "id": 90,
+    "title": "Java Long Hard 5",
+    "language": "java",
+    "difficulty": "hard",
+    "content": "import java.time.LocalDateTime;\n\npublic class Main {\n    public static void main(String[] args) {\n        LocalDateTime now = LocalDateTime.now();\n\n        System.out.println(\"Current Time\");\n        System.out.println(now.getYear());\n        System.out.println(now.getMonthValue());\n        System.out.println(now.getDayOfMonth());\n\n        int hour = now.getHour();\n        int minute = now.getMinute();\n\n        System.out.println(\"Hour\");\n        System.out.println(hour);\n\n        System.out.println(\"Minute\");\n        System.out.println(minute);\n\n        System.out.println(\"Time Output Complete\");\n    }\n}"
+  }
+]

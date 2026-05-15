@@ -59,6 +59,7 @@ const PracticeListPage = () => {
         const data = await getTexts({
           language: selectedLanguage,
           difficulty: selectedDifficulty,
+          mode: selectedContentType,
         });
 
         setTexts(Array.isArray(data) ? data : []);
@@ -84,29 +85,7 @@ const PracticeListPage = () => {
   }, [selectedContentType]);
 
   // 콘텐츠 유형 프론트 필터링
-  const filteredTexts = useMemo(() => {
-    if (!Array.isArray(texts)) return [];
-
-    if (selectedContentType === "short") {
-      return texts.filter((text) => (text.content?.length || 0) <= 500);
-    }
-
-    if (selectedContentType === "long") {
-      return texts.filter((text) => (text.content?.length || 0) > 500);
-    }
-
-    if (selectedContentType === "symbol") {
-      return texts.filter((text) => {
-        const content = text.content || "";
-        const specialCount =
-          (content.match(/[{}[\]();,.<>!=+\-*/%&|]/g) || []).length;
-
-        return specialCount >= 50;
-      });
-    }
-
-    return texts;
-  }, [texts, selectedContentType]);
+  const filteredTexts = texts;
 
   const handleStartPractice = () => {
     if (filteredTexts.length === 0) {
