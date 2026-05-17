@@ -4,6 +4,9 @@
 // 단계 3-D-2: isFogged(blur)/isFrozen(❄️ 오버레이) 추가.
 // 꾸미기 연동: 장착 폰트(useEquippedFontClass) 적용 + transparent prop
 //   (테마 적용 시 배경이 두 번 덮이지 않도록).
+// 타이핑 효과 위치 추적용: 글자 span 마다 data-index, 현재 커서 글자에
+//   data-caret="true" 마커. 부모(BattleScreen)가 키 입력 시점에 이 마커를
+//   DOM 조회해 효과를 커서 위치에 띄운다(추가 prop 없이 비침투적).
 
 import { COLORS } from "./battleColors";
 import { useEquippedFontClass } from "../../hooks/cosmetics";
@@ -51,7 +54,12 @@ const CodeArea = ({
           extra = null;
         }
         return (
-          <span key={i} style={{ color, ...extra }}>
+          <span
+            key={i}
+            data-index={i}
+            data-caret={i === cursor ? "true" : undefined}
+            style={{ color, ...extra }}
+          >
             {ch}
           </span>
         );

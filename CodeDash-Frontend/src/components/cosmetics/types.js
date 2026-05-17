@@ -13,7 +13,11 @@
  * 타이핑 효과 컴포넌트 props.
  * @typedef {Object} TypingEffectProps
  * @property {string | number} triggerId          - 키 입력마다 고유한 값. 부모가 key로 주어 효과를 재실행한다.
- * @property {{ x: number, y: number }} [position] - 효과 발동 위치(옵션). 없으면 좌상단 기준.
+ * @property {{ x: number, y: number }} [position] - 효과 발동 위치(px, 옵션).
+ *   효과 컴포넌트가 left/top 에 그대로 쓴다. 부모는 커서 글자에 맞춘
+ *   래퍼(translate(-50%,-50%))로 감싸고 position={{x:0,y:0}} 을 넘기는 식으로
+ *   "타이핑 위치 추적"을 구현한다(BattleScreen / ItemPreview 참고).
+ *   없으면 좌상단(0,0) 기준.
  */
 
 /**

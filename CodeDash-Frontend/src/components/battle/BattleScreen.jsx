@@ -225,6 +225,12 @@ const BattleScreen = ({
   const prevYouCorrectRef = useRef(game.you.correctCount);
   const effectTimeoutsRef = useRef([]);
 
+  // 효과를 로컬 플레이어(YOU) 커서 위치에 띄우기 위한 좌표 기준.
+  // youColRef: YOU 컬럼(여기 안에서만 커서 마커를 조회 → BOT 패널과 격리).
+  // overlayRef: 효과 오버레이 컨테이너(이 기준으로 px 상대좌표 계산).
+  const youColRef = useRef(null);
+  const overlayRef = useRef(null);
+
   useEffect(() => {
     const prevCorrect = prevYouCorrectRef.current;
     prevYouCorrectRef.current = game.you.correctCount;
@@ -239,20 +245,41 @@ const BattleScreen = ({
     if (TypingEffect) {
       const id = ++effectIdRef.current;
 
+      // 발동 시점(정타 1타)의 YOU 커서 글자 좌표를 오버레이 기준 px 로 계산.
+      // 이 useEffect 는 커밋 후 실행되므로 DOM 커서는 이미 새 위치다.
+      // getBoundingClientRect 는 키 입력마다 1회만(매 프레임/렌더 금지).
+      const col = youColRef.current;
+      const overlay = overlayRef.current;
+      let x = 0;
+      let y = 0;
+
+      if (col && overlay) {
+        const orc = overlay.getBoundingClientRect();
+        let caretEl = col.querySelector('[data-caret="true"]');
+
+        if (!caretEl) {
+          // 코드 끝(커서 == length)이라 커서 마커가 없으면 마지막 글자로 폴백.
+          const chars = col.querySelectorAll("[data-index]");
+          caretEl = chars[chars.length - 1] || null;
+        }
+
+        if (caretEl) {
+          const cr = caretEl.getBoundingClientRect();
+          x = cr.left - orc.left + cr.width / 2;
+          y = cr.top - orc.top + cr.height / 2;
+        } else {
+          x = orc.width / 2;
+          y = orc.height / 2;
+        }
+      }
+
       setEffects((prev) => {
         const trimmed =
           prev.length >= MAX_CONCURRENT_EFFECTS
             ? prev.slice(-(MAX_CONCURRENT_EFFECTS - 1))
             : prev;
 
-        return [
-          ...trimmed,
-          {
-            id,
-            x: 50 + (Math.random() * 30 - 15),
-            y: 50 + (Math.random() * 30 - 15),
-          },
-        ];
+        return [...trimmed, { id, x, y }];
       });
 
       const timer = setTimeout(() => {
@@ -757,7 +784,7 @@ const BattleScreen = ({
         </section>
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.08fr_0.92fr]">
-          <div className="relative">
+          <div className="relative" ref={youColRef}>
             <PlayerPanel
               side="you"
               playerName={playerName}
@@ -767,14 +794,17 @@ const BattleScreen = ({
             />
 
             {TypingEffect && (
-              <div className="pointer-events-none absolute inset-0 z-50">
+              <div
+                ref={overlayRef}
+                className="pointer-events-none absolute inset-0 z-50"
+              >
                 {effects.map((e) => (
                   <div
                     key={e.id}
                     className="absolute"
                     style={{
-                      left: `${e.x}%`,
-                      top: `${e.y}%`,
+                      left: e.x,
+                      top: e.y,
                       transform: "translate(-50%, -50%)",
                     }}
                   >

@@ -49,3 +49,8 @@ CodeDash-Frontend/node_modules/
 # Build
 dist/
 build/
+
+# AI 부산물 · 비밀파일 (커밋 금지)
+.evn
+.claude/
+CLAUDE.md

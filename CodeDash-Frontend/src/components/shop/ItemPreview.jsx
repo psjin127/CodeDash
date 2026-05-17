@@ -4,7 +4,7 @@
 // variant: "card" (작은 카드 썸네일) | "modal" (큰 미리보기)
 // 사운드 미리듣기는 console.log 만. 실제 .wav 재생 없음.
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   getThemeComponent,
   getTypingEffectComponent,
@@ -79,6 +79,12 @@ const TypingEffectPreview = ({ item, variant }) => {
   const [counter, setCounter] = useState(0);
   const [demoCursor, setDemoCursor] = useState(0);
 
+  // 효과를 데모 커서(▌)가 가리키는 글자 위치로 따라가게 한다(모달).
+  // 카드 변형은 타이핑 텍스트/커서가 없어 기존처럼 중앙 고정.
+  const containerRef = useRef(null);
+  const caretRef = useRef(null);
+  const [fx, setFx] = useState({ x: 0, y: 0 });
+
   useEffect(() => {
     const intervalMs = isModal ? 250 : 1000;
     const timer = setInterval(() => {
@@ -90,8 +96,24 @@ const TypingEffectPreview = ({ item, variant }) => {
     return () => clearInterval(timer);
   }, [isModal]);
 
+  // 트리거(틱 → demoCursor 변경)마다 1회만 측정. 매 프레임 호출 아님.
+  // useLayoutEffect: 새 커서 렌더 직후·페인트 전 측정해 효과 위치 지연 없음.
+  useLayoutEffect(() => {
+    if (!isModal) return;
+    const c = containerRef.current;
+    const k = caretRef.current;
+    if (!c || !k) return;
+    const cc = c.getBoundingClientRect();
+    const kr = k.getBoundingClientRect();
+    setFx({
+      x: kr.left - cc.left + kr.width / 2,
+      y: kr.top - cc.top + kr.height / 2,
+    });
+  }, [demoCursor, isModal]);
+
   return (
     <div
+      ref={containerRef}
       className={[
         "relative flex items-center justify-center overflow-hidden rounded-2xl bg-[#1F2937]",
         isModal ? "h-72" : "aspect-[3/2]",
@@ -100,19 +122,39 @@ const TypingEffectPreview = ({ item, variant }) => {
       {isModal ? (
         <span className="font-mono text-base text-emerald-300">
           {DEMO_TEXT.slice(0, demoCursor)}
-          <span className="animate-pulse">▌</span>
+          <span ref={caretRef} className="animate-pulse">
+            ▌
+          </span>
         </span>
       ) : (
         <span className="font-mono text-xs text-slate-500">auto preview…</span>
       )}
 
-      {Effect && (
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-          {/* registry 동적 디스패치(단계 2). key 변경 시 재마운트가 의도된 동작 */}
-          {/* eslint-disable-next-line react-hooks/static-components */}
-          <Effect key={counter} triggerId={counter} />
-        </div>
-      )}
+      {Effect &&
+        (isModal ? (
+          <div
+            className="absolute"
+            style={{
+              left: fx.x,
+              top: fx.y,
+              transform: "translate(-50%, -50%)",
+            }}
+          >
+            {/* registry 동적 디스패치(단계 2). key 변경 시 재마운트가 의도된 동작 */}
+            {/* eslint-disable-next-line react-hooks/static-components */}
+            <Effect
+              key={counter}
+              triggerId={counter}
+              position={{ x: 0, y: 0 }}
+            />
+          </div>
+        ) : (
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+            {/* registry 동적 디스패치(단계 2). key 변경 시 재마운트가 의도된 동작 */}
+            {/* eslint-disable-next-line react-hooks/static-components */}
+            <Effect key={counter} triggerId={counter} />
+          </div>
+        ))}
     </div>
   );
 };
