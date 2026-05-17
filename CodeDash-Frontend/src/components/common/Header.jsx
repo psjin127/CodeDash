@@ -1,5 +1,6 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import EquippedProfileIcon from "./EquippedProfileIcon";
 
 const NAV_ITEMS = [
   {
@@ -86,9 +87,14 @@ const Header = () => {
             <>
               <Link
                 to="/mypage"
-                className="rounded-full bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700"
+                className="flex items-center gap-2 rounded-full bg-blue-600 py-1 pl-1 pr-5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700"
               >
-                {user?.nickname || user?.username || "프로필"}
+                <EquippedProfileIcon
+                  name={user?.nickname || user?.username || "?"}
+                  size={32}
+                  className="rounded-full"
+                />
+                <span>{user?.nickname || user?.username || "프로필"}</span>
               </Link>
 
               <button

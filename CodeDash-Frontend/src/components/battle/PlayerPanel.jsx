@@ -5,6 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import CodeArea from "./CodeArea";
 import ShieldBadge from "./ShieldBadge";
 import { getComboInfo, calculateWpm } from "./battleHelpers";
+import {
+  useEquippedTheme,
+  useEquippedProfileIcon,
+} from "../../hooks/cosmetics";
 
 const FLASH_CORRECT_MS = 150;
 const FLASH_WRONG_MS = 300;
@@ -46,6 +50,10 @@ const FloatingDamage = ({ amount }) => {
 
 const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
   const isYou = side === "you";
+
+  // 꾸미기: YOU 측에만 장착 테마/프로필 아이콘 적용. BOT은 항상 기본 모습.
+  const Theme = useEquippedTheme();
+  const ProfileIcon = useEquippedProfileIcon();
 
   const [flashType, setFlashType] = useState(null);
   const [shakeKey, setShakeKey] = useState(0);
@@ -139,13 +147,21 @@ const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
 
       <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-4">
-          <div
-            className={[
-              "flex h-14 w-14 items-center justify-center rounded-2xl text-lg font-black text-white shadow-sm",
-              isYou ? "bg-blue-600" : "bg-red-500",
-            ].join(" ")}
-          >
-            {isYou ? "YOU" : "BOT"}
+          <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl shadow-sm">
+            {isYou && ProfileIcon ? (
+              // registry 동적 디스패치(꾸미기) — 모듈 상단 정의 안정 컴포넌트
+              // eslint-disable-next-line react-hooks/static-components
+              <ProfileIcon size={56} />
+            ) : (
+              <div
+                className={[
+                  "flex h-full w-full items-center justify-center text-lg font-black text-white",
+                  isYou ? "bg-blue-600" : "bg-red-500",
+                ].join(" ")}
+              >
+                {isYou ? "YOU" : "BOT"}
+              </div>
+            )}
           </div>
 
           <div>
@@ -211,14 +227,35 @@ const PlayerPanel = ({ side, playerName, player, code, elapsedSec }) => {
         </div>
       </div>
 
-      <CodeArea
-        code={code}
-        cursor={player.cursor}
-        isFogged={player.isFogged}
-        isFrozen={player.isFrozen}
-        title={isYou ? "PlayerTyping.tsx" : "BotTyping.tsx"}
-        compact={!isYou}
-      />
+      {(() => {
+        const codeAreaElement = (
+          <CodeArea
+            code={code}
+            cursor={player.cursor}
+            isFogged={player.isFogged}
+            isFrozen={player.isFrozen}
+            title={isYou ? "PlayerTyping.tsx" : "BotTyping.tsx"}
+            compact={!isYou}
+            transparent={Boolean(Theme && isYou)}
+          />
+        );
+
+        // YOU + 테마 장착 시에만 테마 배경으로 감싼다. (BOT/미장착은 기본)
+        return Theme && isYou ? (
+          <div className="relative min-h-[280px] overflow-hidden rounded-md">
+            <div className="absolute inset-0">
+              {/* registry 동적 디스패치(꾸미기) — 모듈 상단 정의 안정 컴포넌트 */}
+              {/* eslint-disable-next-line react-hooks/static-components */}
+              <Theme>
+                <div className="h-full w-full" />
+              </Theme>
+            </div>
+            <div className="relative z-10">{codeAreaElement}</div>
+          </div>
+        ) : (
+          codeAreaElement
+        );
+      })()}
 
       <div className="mt-5 grid grid-cols-2 gap-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

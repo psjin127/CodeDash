@@ -14,6 +14,8 @@ import {
 import DailyQuestSection from "../components/mypage/DailyQuestSection";
 import AchievementSection from "../components/mypage/AchievementSection";
 import AttendanceSection from "../components/mypage/AttendanceSection";
+import InventorySection from "../components/mypage/InventorySection";
+import EquippedProfileIcon from "../components/common/EquippedProfileIcon";
 
 const getNumber = (value) => Number(value || 0);
 
@@ -489,7 +491,15 @@ export default function MyPage() {
             🎮 게임 모드
           </button>
 
-          <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-slate-500 hover:bg-white hover:shadow">
+          <button
+            type="button"
+            onClick={() => setActiveTab("inventory")}
+            className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 transition ${
+              activeTab === "inventory"
+                ? "bg-white font-bold text-blue-600 shadow"
+                : "text-slate-500 hover:bg-white hover:shadow"
+            }`}
+          >
             📦 인벤토리
           </button>
 
@@ -534,12 +544,18 @@ export default function MyPage() {
       <main className="flex-1 p-6 md:ml-[260px] md:p-10">
         <div className="mb-8 flex items-center justify-between">
           <h2 className="text-3xl font-extrabold">
-            {activeTab === "game-mode" ? "게임 모드 기록" : "내 통계"}
+            {activeTab === "game-mode"
+              ? "게임 모드 기록"
+              : activeTab === "inventory"
+              ? "인벤토리"
+              : "내 통계"}
           </h2>
 
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-500 font-black text-white">
-            {nickname.slice(0, 1).toUpperCase()}
-          </div>
+          <EquippedProfileIcon
+            name={nickname}
+            size={44}
+            className="rounded-full"
+          />
         </div>
 
         {activeTab === "profile" && (
@@ -554,9 +570,11 @@ export default function MyPage() {
               <div className="rounded-3xl bg-white p-8 shadow-sm lg:col-span-8">
                 <div className="flex flex-col gap-8 md:flex-row">
                   <div className="relative">
-                    <div className="flex h-40 w-40 items-center justify-center rounded-[2rem] bg-gradient-to-br from-blue-400 to-indigo-600 text-6xl font-black text-white">
-                      {nickname.slice(0, 1).toUpperCase()}
-                    </div>
+                    <EquippedProfileIcon
+                      name={nickname}
+                      size={160}
+                      className="rounded-[2rem]"
+                    />
 
                     <div className="absolute -bottom-3 -right-3 rounded-full bg-indigo-600 px-4 py-2 text-sm font-bold text-white">
                       {user?.points ? `${user.points} P` : "0 P"}
@@ -865,6 +883,8 @@ export default function MyPage() {
         )}
 
         {activeTab === "game-mode" && <BattleSection />}
+
+        {activeTab === "inventory" && <InventorySection />}
       </main>
     </div>
   );

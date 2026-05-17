@@ -1,0 +1,47 @@
+/* CodeDash 꾸미기 - 코딩 폰트 클래스 */
+/* 꾸미기 시스템 단계 2/7에서 신설. */
+/* 실제 폰트 파일이 없으면 시스템에 설치된 폰트(local) → monospace 순으로 폴백된다. */
+/* registry.js 에서 이 파일을 import 하여 전역 1회 로드한다. */
+
+@font-face {
+  font-family: "D2Coding";
+  src: local("D2Coding");
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: local("JetBrains Mono"), local("JetBrainsMono-Regular");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Ink Brush";
+  src: local("Ink Brush");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Monaspace Radon";
+  src: local("Monaspace Radon"), local("MonaspaceRadon-Regular");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hologram Glyph";
+  src: local("Hologram Glyph");
+  font-display: swap;
+}
+
+/* .font-{id} — 카탈로그 id의 slug(언더스코어 → 하이픈)와 매칭 */
+.font-d2coding {
+  font-family: "D2Coding", "Consolas", monospace;
+}
+.font-jetbrains-mono {
+  font-family: "JetBrains Mono", "Consolas", monospace;
+}
+.font-ink-brush {
+  font-family: "Ink Brush", "Brush Script MT", cursive, monospace;
+}
+.font-monaspace-radon {
+  font-family: "Monaspace Radon", "Comic Sans MS", monospace;
+}
+.font-hologram-glyph {
+  font-family: "Hologram Glyph", "Consolas", monospace;
+}

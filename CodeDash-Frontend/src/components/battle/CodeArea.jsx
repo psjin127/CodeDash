@@ -2,8 +2,11 @@
 // 원본: codedash_battle_demo_7.html (renderCode 2211~2229, .code-area CSS 416~445, .frozen 430~438)
 // 단계 3-B(MVP): correct/current/pending 3가지 상태.
 // 단계 3-D-2: isFogged(blur)/isFrozen(❄️ 오버레이) 추가.
+// 꾸미기 연동: 장착 폰트(useEquippedFontClass) 적용 + transparent prop
+//   (테마 적용 시 배경이 두 번 덮이지 않도록).
 
 import { COLORS } from "./battleColors";
+import { useEquippedFontClass } from "../../hooks/cosmetics";
 
 const COLORS_CHAR = {
   correct: "#4ade80",  // 초록 — 이미 타이핑한 글자
@@ -11,12 +14,23 @@ const COLORS_CHAR = {
   pending: "#64748b",  // 회색 — 아직 안 친 글자
 };
 
-const CodeArea = ({ code, cursor, isFogged = false, isFrozen = false }) => {
+const CodeArea = ({
+  code,
+  cursor,
+  isFogged = false,
+  isFrozen = false,
+  transparent = false,
+}) => {
+  const fontClass = useEquippedFontClass();
+
   return (
     <div
-      className="rounded-md p-3.5 font-mono whitespace-pre-wrap min-h-[280px] relative"
+      className={[
+        "rounded-md p-3.5 whitespace-pre-wrap min-h-[280px] relative",
+        fontClass || "font-mono",
+      ].join(" ")}
       style={{
-        background: COLORS.gameSurface,
+        background: transparent ? "transparent" : COLORS.gameSurface,
         fontSize: "20px",
         lineHeight: 1.7,
         wordBreak: "break-all",

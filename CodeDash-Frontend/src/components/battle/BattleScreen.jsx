@@ -16,6 +16,14 @@ import {
   DEBUFFS,
 } from "./data/battleConstants";
 import { calculateCorrectDamage, chooseSmartDebuff } from "./battleHelpers";
+import {
+  useEquippedTypingEffect,
+  useEquippedSoundId,
+} from "../../hooks/cosmetics";
+import { soundManager } from "../../utils/soundManager";
+
+const MAX_CONCURRENT_EFFECTS = 5;
+const EFFECT_LIFETIME_MS = 800;
 
 const DEBUFF_GAUGE_MISTAKE_PENALTY = DEBUFF_GAUGE_MAX / 3;
 const END_BATTLE_DELAY_MS = 800;
@@ -204,6 +212,63 @@ const BattleScreen = ({
   const debuffTimeoutsRef = useRef([]);
 
   onCompleteRef.current = onComplete;
+
+  // ── 꾸미기: 장착 타이핑 효과 + 사운드 (YOU 정답 시에만) ──────────
+  // 게임 로직(setGame 리듀서)은 절대 건드리지 않고, game.you.correctCount
+  // 증가(= YOU 정답 1타)를 관찰해 부수효과를 발생시킨다. 리듀서 내부에서
+  // 발생시키면 StrictMode 2회 호출로 사운드/효과가 중복될 수 있어 분리.
+  const TypingEffect = useEquippedTypingEffect();
+  const soundPackId = useEquippedSoundId();
+
+  const [effects, setEffects] = useState([]);
+  const effectIdRef = useRef(0);
+  const prevYouCorrectRef = useRef(game.you.correctCount);
+  const effectTimeoutsRef = useRef([]);
+
+  useEffect(() => {
+    const prevCorrect = prevYouCorrectRef.current;
+    prevYouCorrectRef.current = game.you.correctCount;
+
+    // 정답으로 correctCount 가 증가한 경우에만 (리셋/초기 마운트 제외)
+    if (game.you.correctCount <= prevCorrect) return;
+
+    if (soundPackId) {
+      soundManager.play(soundPackId);
+    }
+
+    if (TypingEffect) {
+      const id = ++effectIdRef.current;
+
+      setEffects((prev) => {
+        const trimmed =
+          prev.length >= MAX_CONCURRENT_EFFECTS
+            ? prev.slice(-(MAX_CONCURRENT_EFFECTS - 1))
+            : prev;
+
+        return [
+          ...trimmed,
+          {
+            id,
+            x: 50 + (Math.random() * 30 - 15),
+            y: 50 + (Math.random() * 30 - 15),
+          },
+        ];
+      });
+
+      const timer = setTimeout(() => {
+        setEffects((prev) => prev.filter((e) => e.id !== id));
+      }, EFFECT_LIFETIME_MS);
+
+      effectTimeoutsRef.current.push(timer);
+    }
+  }, [game.you.correctCount, TypingEffect, soundPackId]);
+
+  useEffect(() => {
+    const timeouts = effectTimeoutsRef.current;
+    return () => {
+      timeouts.forEach(clearTimeout);
+    };
+  }, []);
 
   const applyInput = (side, key) => {
     setGame((prev) => {
@@ -692,13 +757,34 @@ const BattleScreen = ({
         </section>
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.08fr_0.92fr]">
-          <PlayerPanel
-            side="you"
-            playerName={playerName}
-            player={game.you}
-            code={code}
-            elapsedSec={game.elapsedSec}
-          />
+          <div className="relative">
+            <PlayerPanel
+              side="you"
+              playerName={playerName}
+              player={game.you}
+              code={code}
+              elapsedSec={game.elapsedSec}
+            />
+
+            {TypingEffect && (
+              <div className="pointer-events-none absolute inset-0 z-50">
+                {effects.map((e) => (
+                  <div
+                    key={e.id}
+                    className="absolute"
+                    style={{
+                      left: `${e.x}%`,
+                      top: `${e.y}%`,
+                      transform: "translate(-50%, -50%)",
+                    }}
+                  >
+                    {/* TypingEffect 는 훅 반환값이라 static-components 규칙 비대상 */}
+                    <TypingEffect triggerId={e.id} position={{ x: 0, y: 0 }} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           <PlayerPanel
             side="bot"
