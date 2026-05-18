@@ -17,20 +17,16 @@ from sqlalchemy.orm import Session
 import models
 import schemas
 from database import engine, SessionLocal
-
-
-
-
-
+from dotenv import load_dotenv
 
 load_dotenv()
+
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 if not GEMINI_API_KEY:
     print("WARNING: GEMINI_API_KEY가 설정되지 않았습니다.")
-
-client = genai.Client(api_key=GEMINI_API_KEY)
 
 app = FastAPI(
     title="CodeDash API",
@@ -42,9 +38,9 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-],   # 배포 시 프론트 주소만 허용 권장
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -59,6 +55,75 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 
 KST = timezone(timedelta(hours=9))
+
+
+def load_practice_data():
+    with open("practice_data.json", "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def serialize_practice_text(text: models.PracticeText):
+    return {
+        "id": text.id,
+        "title": text.title,
+        "content": text.content,
+        "language": text.language,
+        "difficulty": text.difficulty,
+    }
+
+
+def find_json_practice_text(text_id: int):
+    try:
+        texts = load_practice_data()
+    except FileNotFoundError:
+        return None
+
+    for text in texts:
+        try:
+            if int(text.get("id")) == int(text_id):
+                return text
+        except (TypeError, ValueError):
+            continue
+
+    return None
+
+
+def ensure_practice_text_exists(text_id: int, db: Session):
+    """
+    records 테이블은 PracticeText를 기준으로 동작한다.
+    기본 예제가 practice_data.json에만 있는 경우, 기록 저장/AI 해설을 위해
+    해당 예제를 DB에도 1회 동기화한다.
+    """
+    db_text = db.query(models.PracticeText).filter(
+        models.PracticeText.id == int(text_id)
+    ).first()
+
+    if db_text:
+        return db_text
+
+    json_text = find_json_practice_text(text_id)
+
+    if not json_text:
+        return None
+
+    db_text = models.PracticeText(
+        id=int(json_text.get("id")),
+        title=json_text.get("title", "연습 문제"),
+        content=json_text.get("content", ""),
+        language=json_text.get("language", "Unknown"),
+        difficulty=json_text.get("difficulty", "Normal"),
+    )
+
+    try:
+        db.add(db_text)
+        db.commit()
+        db.refresh(db_text)
+        return db_text
+    except Exception:
+        db.rollback()
+        return db.query(models.PracticeText).filter(
+            models.PracticeText.id == int(text_id)
+        ).first()
 
 
 def get_kst_today() -> date:
@@ -782,7 +847,7 @@ def generate_custom_practice_with_gemini(
 """
 
     response = client.models.generate_content(
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash",
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json"
@@ -910,60 +975,143 @@ def create_practice_text(
     return db_text
 
 
-@app.get("/texts", response_model=list[schemas.PracticeTextSummary], tags=["Practice"])
+@app.get("/texts", tags=["Practice"])
 def get_texts(
-    language: str = Query(..., description="예: python, java, cpp"),
-    difficulty: str | None = Query(None, description="예: Easy, Normal, Hard"),
+    language: str = Query(None),
+    difficulty: str = Query(None),
+    mode: str = Query(None),
     db: Session = Depends(get_db)
 ):
-    query = db.query(models.PracticeText).filter(
-        models.PracticeText.language == language
+    # 1. 기존 practice_data.json 예제 불러오기
+    try:
+        json_texts = load_practice_data()
+    except FileNotFoundError:
+        json_texts = []
+
+    # 2. DB에 저장된 예제 불러오기
+    db_texts = (
+        db.query(models.PracticeText)
+        .order_by(models.PracticeText.id.asc())
+        .all()
     )
 
+    # 3. JSON 예제 + DB 예제 합치기
+    #    같은 id가 있으면 DB 데이터를 우선한다.
+    merged_map = {}
+
+    for text in json_texts:
+        try:
+            merged_map[int(text.get("id"))] = {
+                "id": int(text.get("id")),
+                "title": text.get("title", "연습 문제"),
+                "content": text.get("content", ""),
+                "language": text.get("language", "Unknown"),
+                "difficulty": text.get("difficulty", "Normal"),
+            }
+        except (TypeError, ValueError):
+            continue
+
+    for text in db_texts:
+        merged_map[int(text.id)] = serialize_practice_text(text)
+
+    filtered = list(merged_map.values())
+
+    if language:
+        filtered = [
+            text for text in filtered
+            if text.get("language", "").lower() == language.lower()
+        ]
+
     if difficulty:
-        query = query.filter(models.PracticeText.difficulty == difficulty)
+        filtered = [
+            text for text in filtered
+            if text.get("difficulty", "").lower() == difficulty.lower()
+        ]
 
-    texts = query.all()
-    return texts
+    if mode:
+        mode_value = mode.lower()
+
+        if mode_value == "long":
+            filtered = [
+                text for text in filtered
+                if "long" in text.get("title", "").lower()
+                and text.get("language", "").lower() != "symbol"
+            ]
+
+        elif mode_value == "short":
+            filtered = [
+                text for text in filtered
+                if "long" not in text.get("title", "").lower()
+                and text.get("language", "").lower() != "symbol"
+            ]
+
+        elif mode_value in ["symbol", "special"]:
+            filtered = [
+                text for text in filtered
+                if text.get("language", "").lower() == "symbol"
+            ]
+
+        elif mode_value in ["ai", "custom"]:
+            db_ids = {int(text.id) for text in db_texts}
+            filtered = [
+                text for text in filtered
+                if int(text.get("id")) in db_ids
+            ]
+
+    return sorted(filtered, key=lambda item: int(item.get("id", 0)))
 
 
-@app.get("/texts/{text_id}", response_model=schemas.PracticeTextResponse, tags=["Practice"])
-def get_text_detail(text_id: int, db: Session = Depends(get_db)):
-    text = db.query(models.PracticeText).filter(
-        models.PracticeText.id == text_id
+@app.get("/texts/{text_id}", tags=["Practice"])
+def get_text_detail(
+    text_id: int,
+    db: Session = Depends(get_db)
+):
+    # 1. DB에서 먼저 찾기
+    db_text = db.query(models.PracticeText).filter(
+        models.PracticeText.id == int(text_id)
     ).first()
 
-    if not text:
-        raise HTTPException(status_code=404, detail="해당 예문을 찾을 수 없습니다.")
+    if db_text:
+        return serialize_practice_text(db_text)
 
-    return text
+    # 2. DB에 없으면 기존 practice_data.json에서 찾기
+    json_text = find_json_practice_text(text_id)
 
+    if json_text:
+        return json_text
+
+    raise HTTPException(status_code=404, detail="해당 예문을 찾을 수 없습니다.")
 
 # -------------------------
 # Record
 # -------------------------
-@app.post("/records", response_model=schemas.RecordResponse, tags=["Record"])
+@app.post("/records", tags=["Record"])
 def create_record(
-    record: schemas.RecordCreate,
+    record: dict,
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    current_user: models.User = Depends(get_current_user),
 ):
-    practice_text = db.query(models.PracticeText).filter(
-        models.PracticeText.id == record.text_id
-    ).first()
+    print("받은 데이터:", record)
+
+    text_id = record.get("text_id")
+
+    if text_id is None:
+        raise HTTPException(status_code=400, detail="text_id가 필요합니다.")
+
+    practice_text = ensure_practice_text_exists(int(text_id), db)
 
     if not practice_text:
         raise HTTPException(status_code=404, detail="연습 텍스트를 찾을 수 없습니다.")
 
     db_record = models.Record(
-        typing_speed=record.typing_speed,
-        accuracy=record.accuracy,
-        duration=record.duration,
-        total_chars=record.total_chars,
-        correct_chars=record.correct_chars,
-        mistake_count=record.mistake_count or 0,
         user_id=current_user.id,
-        text_id=record.text_id
+        text_id=practice_text.id,
+        typing_speed=int(record.get("typing_speed", 0) or 0),
+        accuracy=float(record.get("accuracy", 0) or 0),
+        duration=int(record.get("duration", 0) or 0),
+        total_chars=int(record.get("total_chars", 0) or 0),
+        correct_chars=int(record.get("correct_chars", 0) or 0),
+        mistake_count=int(record.get("mistake_count", 0) or 0),
     )
 
     db.add(db_record)
@@ -973,7 +1121,18 @@ def create_record(
     update_daily_quests_on_record(current_user.id, db_record, db)
     check_achievements_on_record(current_user.id, db_record, db)
 
-    return db_record
+    return {
+        "id": db_record.id,
+        "text_id": db_record.text_id,
+        "typing_speed": db_record.typing_speed,
+        "accuracy": db_record.accuracy,
+        "duration": db_record.duration,
+        "total_chars": db_record.total_chars,
+        "correct_chars": db_record.correct_chars,
+        "mistake_count": db_record.mistake_count,
+        "created_at": db_record.created_at,
+        "user_id": db_record.user_id,
+    }
 
 
 @app.get("/records/me", response_model=list[schemas.RecordResponse], tags=["Record"])
@@ -1650,3 +1809,30 @@ models.Base.metadata.create_all(bind=engine)
 with SessionLocal() as seed_db:
     seed_daily_quests(seed_db)
     seed_achievements(seed_db)
+
+@app.post("/ai/explain-code")
+def explain_code(data: dict):
+
+    code = data.get("code", "")
+
+    prompt = f"""
+다음 코드를 초보자도 이해할 수 있게 설명해줘.
+
+설명 형식:
+1. 코드 역할
+2. 주요 문법 설명
+3. 코드 흐름 설명
+4. 초보자 팁
+
+코드:
+{code}
+"""
+
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt
+    )
+
+    return {
+        "summary": response.text
+    }

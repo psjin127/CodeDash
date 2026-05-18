@@ -200,6 +200,7 @@ const BattleScreen = ({
   initialYouHp = INITIAL_HP,
   initialYouCombo = 0,
   customBotStats,
+  onExit,
 }) => {
   const [game, setGame] = useState(() =>
     createInitialGame(initialYouHp, initialYouCombo)
@@ -698,6 +699,14 @@ const BattleScreen = ({
   }, [game.finished, game.result, game.finishedBy]);
 
   return (
+    <>
+      <button
+        onClick={onExit}
+        className="fixed top-4 right-4 z-50 px-4 py-2 rounded-xl bg-red-500 text-white font-bold hover:bg-red-600"
+      >
+        나가기
+      </button>
+
     <main className="min-h-screen bg-slate-50 px-6 py-8">
       <style>
         {`
@@ -840,6 +849,7 @@ const BattleScreen = ({
         <DebuffNotice notice={notice} />
       </div>
     </main>
+    </>
   );
 };
 

@@ -325,11 +325,18 @@ const PracticePage = () => {
             </h3>
 
             <p className="mb-4 leading-relaxed text-slate-600">
-              현재 연습 중인 코드는{" "}
-              <span className="font-bold text-slate-900">{text.language}</span>{" "}
-              기반 문제입니다. 반복되는 구조와 괄호, 대소문자 위치를 눈으로만
-              보지 말고 손의 리듬으로 익히는 데 집중해 보세요.
-            </p>
+  {text?.type === "symbol" ? (
+    <>
+      현재 <span className="font-bold text-slate-900">특수기호 집중 훈련</span> 모드입니다. 
+      알파벳 없이 코딩에 필수적인 기호들만 배치되었습니다. 손가락의 위치를 정확히 익히는 데 집중하세요!
+    </>
+  ) : (
+    <>
+      현재 연습 중인 코드는 <span className="font-bold text-slate-900">{text.language}</span> 기반 문제입니다.
+      반복되는 구조와 괄호, 대소문자 위치를 눈으로만 보지 말고 손의 리듬으로 익히는 데 집중해 보세요.
+    </>
+  )}
+</p>
 
             <div className="flex items-center gap-2 text-sm font-semibold text-blue-700">
               <span>⌨</span>
