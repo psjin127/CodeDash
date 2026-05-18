@@ -19,7 +19,6 @@ import ConfettiPop from "./typing-effects/ConfettiPop";
 import Glitch from "./typing-effects/Glitch";
 import Shockwave from "./typing-effects/Shockwave";
 import StarBurst from "./typing-effects/StarBurst";
-import MechaVibe from "./typing-effects/MechaVibe";
 import ThunderStrike from "./typing-effects/ThunderStrike";
 
 import ColorDot from "./profile-icons/ColorDot";
@@ -51,7 +50,6 @@ export const typingEffectComponents = {
   glitch: Glitch,
   shockwave: Shockwave,
   star_burst: StarBurst,
-  mecha_vibe: MechaVibe,
   thunder_strike: ThunderStrike,
 };
 
@@ -81,7 +79,7 @@ export const fontClassNames = {
 
 /**
  * 타이핑 사운드 → 사운드 팩 키. 단계 2 범위 외(컴포넌트/오디오 에셋 없음)지만,
- * 27종 매핑 완전성을 위해 placeholder 식별자를 둔다. 실제 재생 로직은 이후 단계.
+ * 28종 매핑 완전성을 위해 placeholder 식별자를 둔다. 실제 재생 로직은 이후 단계.
  * @type {Record<string, string>}
  */
 export const soundPackKeys = {
@@ -107,6 +105,9 @@ const CATEGORY_PREFIXES = [
  * @returns {string}
  */
 const toSlug = (idOrSlug) => {
+  // 미장착/없음(undefined 등) 안전 처리 → 효과·사운드·테마 미장착 시
+  // get*Component 가 조용히 undefined 반환(크래시 X). "없어도 작동" 보장.
+  if (typeof idOrSlug !== "string") return idOrSlug;
   for (const prefix of CATEGORY_PREFIXES) {
     if (idOrSlug.startsWith(prefix)) return idOrSlug.slice(prefix.length);
   }

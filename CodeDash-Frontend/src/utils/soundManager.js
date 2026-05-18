@@ -11,17 +11,16 @@ const SOUND_PACKS = {
     "/sounds/keyboard/var2.wav",
     "/sounds/keyboard/var3.wav",
   ],
+  // duck/rain 은 실변형 3개(var3 없음) → 3개 안에서만 랜덤 재생
   duck_steps: [
     "/sounds/duck/main.wav",
     "/sounds/duck/var1.wav",
     "/sounds/duck/var2.wav",
-    "/sounds/duck/var3.wav",
   ],
   raindrops: [
     "/sounds/rain/main.wav",
     "/sounds/rain/var1.wav",
     "/sounds/rain/var2.wav",
-    "/sounds/rain/var3.wav",
   ],
   spaceship_console: [
     "/sounds/spaceship/main.wav",
@@ -38,15 +37,22 @@ class SoundManager {
     this.volume = 0.4;
   }
 
-  play(packIdOrSlug) {
+  /**
+   * @param {string} packIdOrSlug 팩 id/slug
+   * @param {string} [variant] 특정 변형("main"/"var1"...) 지정 시 그 파일,
+   *   미지정이면 변형 중 랜덤(타이핑용). 미리듣기는 변형을 지정한다.
+   */
+  play(packIdOrSlug, variant) {
     if (!packIdOrSlug) return;
 
     // slug("keyboard_basic") / 카탈로그 id("sound_keyboard_basic") 둘 다 지원
-    const slug = packIdOrSlug.replace(/^sound_/, "");
+    const slug = String(packIdOrSlug).replace(/^sound_/, "");
     const variants = SOUND_PACKS[slug];
-    if (!variants) return;
+    if (!variants || variants.length === 0) return;
 
-    const src = variants[Math.floor(Math.random() * variants.length)];
+    const src = variant
+      ? variants.find((p) => p.endsWith(`/${variant}.wav`)) ?? variants[0]
+      : variants[Math.floor(Math.random() * variants.length)];
 
     let audio = this.pool.find((a) => a.paused || a.ended);
     if (!audio) {
@@ -72,3 +78,19 @@ class SoundManager {
 }
 
 export const soundManager = new SoundManager();
+
+/**
+ * 해당 사운드 팩의 변형 라벨 목록. SOUND_PACKS 를 단일 소스로 삼아
+ * 파일 경로에서 파일명(확장자 제외)을 뽑는다. (예: duck_steps → ["main","var1","var2"])
+ * UI(미리듣기 버튼 등)가 팩별 실제 변형 개수에 맞춰지도록 한다.
+ * @param {string} packIdOrSlug 카탈로그 id("sound_duck_steps") 또는 slug("duck_steps")
+ * @returns {string[]}
+ */
+export const getSoundVariants = (packIdOrSlug) => {
+  if (!packIdOrSlug) return [];
+  const slug = String(packIdOrSlug).replace(/^sound_/, "");
+  const variants = SOUND_PACKS[slug];
+  return variants
+    ? variants.map((p) => p.split("/").pop().replace(/\.wav$/, ""))
+    : [];
+};

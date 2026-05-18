@@ -150,7 +150,11 @@ export default function PointShopPage() {
           </section>
 
           {visibleCategories.map((category) => {
-            const items = getItemsByCategory(category.key);
+            // 기본(price 0) 아이템은 상점에서 제외 — 전 계정 기본 보유라
+            // 구매 대상이 아님(인벤토리에서만 노출/장착).
+            const items = getItemsByCategory(category.key).filter(
+              (item) => item.price > 0
+            );
 
             return (
               <section key={category.key} className="mb-16">

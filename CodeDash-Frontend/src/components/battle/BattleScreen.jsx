@@ -273,13 +273,17 @@ const BattleScreen = ({
         }
       }
 
+      // 방금 친(정타) 글자. correctCount 증가 시점이라 커서는 이미 다음 칸 →
+      // 직전 글자는 cursor-1. Glitch 처럼 "친 글자 자체"를 그리는 효과가 쓴다.
+      const char = code[game.you.cursor - 1];
+
       setEffects((prev) => {
         const trimmed =
           prev.length >= MAX_CONCURRENT_EFFECTS
             ? prev.slice(-(MAX_CONCURRENT_EFFECTS - 1))
             : prev;
 
-        return [...trimmed, { id, x, y }];
+        return [...trimmed, { id, x, y, char }];
       });
 
       const timer = setTimeout(() => {
@@ -288,7 +292,7 @@ const BattleScreen = ({
 
       effectTimeoutsRef.current.push(timer);
     }
-  }, [game.you.correctCount, TypingEffect, soundPackId]);
+  }, [game.you.correctCount, game.you.cursor, code, TypingEffect, soundPackId]);
 
   useEffect(() => {
     const timeouts = effectTimeoutsRef.current;
@@ -809,7 +813,11 @@ const BattleScreen = ({
                     }}
                   >
                     {/* TypingEffect 는 훅 반환값이라 static-components 규칙 비대상 */}
-                    <TypingEffect triggerId={e.id} position={{ x: 0, y: 0 }} />
+                    <TypingEffect
+                      triggerId={e.id}
+                      position={{ x: 0, y: 0 }}
+                      char={e.char}
+                    />
                   </div>
                 ))}
               </div>

@@ -24,8 +24,20 @@ import {
 import ItemPreview from "../shop/ItemPreview";
 import TierBadge from "../shop/TierBadge";
 import EquipConfirmModal from "../shop/EquipConfirmModal";
+import { useAuth } from "../../contexts/AuthContext";
+import DefaultInitialIcon from "../common/DefaultInitialIcon";
 
 const FILTER_TABS = [{ key: "all", label: "전체" }, ...COSMETIC_CATEGORIES];
+
+// 닉네임 이니셜 폴백(요약 영역용 56px).
+const InitialMini = () => {
+  const auth = useAuth();
+  const nickname =
+    auth?.user?.nickname || auth?.user?.username || "사용자";
+  return (
+    <DefaultInitialIcon name={nickname} size={56} className="rounded-lg" />
+  );
+};
 
 // ── 요약 영역 작은 미리보기 ──────────────────────────────────
 const MiniPreview = ({ item }) => {
@@ -34,7 +46,7 @@ const MiniPreview = ({ item }) => {
   if (category === "theme") {
     const Theme = getThemeComponent(item.id);
     return (
-      <div className="h-16 w-16 overflow-hidden rounded-lg">
+      <div className="h-16 w-16 overflow-hidden rounded-lg bg-slate-900">
         {Theme && (
           // registry 동적 디스패치(단계 2) — 모듈 상단 정의 안정 컴포넌트
           // eslint-disable-next-line react-hooks/static-components
@@ -48,9 +60,13 @@ const MiniPreview = ({ item }) => {
 
   if (category === "profile_icon") {
     const Icon = getProfileIconComponent(item.id);
-    // registry 동적 디스패치(단계 2) — 모듈 상단 정의 안정 컴포넌트
-    // eslint-disable-next-line react-hooks/static-components
-    return Icon ? <Icon size={56} /> : null;
+    if (Icon) {
+      // registry 동적 디스패치(단계 2) — 모듈 상단 정의 안정 컴포넌트
+      // eslint-disable-next-line react-hooks/static-components
+      return <Icon size={56} />;
+    }
+    // "기본 이니셜"처럼 registry 에 없는 아이콘은 닉네임 이니셜로 폴백.
+    return <InitialMini />;
   }
 
   if (category === "font") {

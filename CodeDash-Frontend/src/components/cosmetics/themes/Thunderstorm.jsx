@@ -9,7 +9,7 @@ const RAIN_COLOR = "#ABC2E9"; // 원본 border-bottom-color
 
 // 모듈 스코프 1회 난수 — 매 렌더 고정(현재 파일 패턴 유지).
 const rand = (min, max) => min + Math.random() * (max - min);
-const RAIN = Array.from({ length: 200 }, () => {
+const RAIN = Array.from({ length: 150 }, () => {
   const dur = +rand(0.55, 1.25).toFixed(3); // s — 폭우 속도
   return {
     left: +rand(0, 100).toFixed(3), // % — 가로 전 범위 분산

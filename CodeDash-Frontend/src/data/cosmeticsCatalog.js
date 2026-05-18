@@ -60,12 +60,22 @@ export const COSMETIC_TIERS = [
 ];
 
 // ────────────────────────────────────────────────────────────
-// 3. 카탈로그 (27종)
+// 3. 카탈로그 (28종)
 // ────────────────────────────────────────────────────────────
 
 /** 꾸미기 아이템 전체 카탈로그. @type {CosmeticItem[]} */
 export const COSMETIC_CATALOG = [
-  // ── 테마 6종 ──────────────────────────────────────────────
+  // ── 테마 7종 ──────────────────────────────────────────────
+  {
+    // 기본 테마 = 테마 미적용(그냥 에디터 배경). registry 에 없는 의도된
+    // 식별자 → getThemeComponent 가 undefined → 플레인 배경. 기본 제공.
+    id: "theme_default",
+    category: "theme",
+    name: "기본 배경",
+    description: "테마 미적용 · 기본 에디터 배경",
+    tier: "basic",
+    price: 0, // 기본 제공
+  },
   {
     id: "theme_aurora_dots",
     category: "theme",
@@ -115,7 +125,7 @@ export const COSMETIC_CATALOG = [
     price: 1500,
   },
 
-  // ── 타이핑 효과 7종 ───────────────────────────────────────
+  // ── 타이핑 효과 6종 ───────────────────────────────────────
   {
     id: "typing_effect_particle_spark",
     category: "typing_effect",
@@ -157,14 +167,6 @@ export const COSMETIC_CATALOG = [
     price: 4500,
   },
   {
-    id: "typing_effect_mecha_vibe",
-    category: "typing_effect",
-    name: "Mecha Vibe",
-    description: "진동 + 짧은 스파크 동시",
-    tier: "special",
-    price: 5000,
-  },
-  {
     id: "typing_effect_thunder_strike",
     category: "typing_effect",
     name: "Thunder Strike",
@@ -173,21 +175,29 @@ export const COSMETIC_CATALOG = [
     price: 12000,
   },
 
-  // ── 프로필 아이콘 5종 ─────────────────────────────────────
+  // ── 프로필 아이콘 6종 ─────────────────────────────────────
+  {
+    id: "profile_icon_initial",
+    category: "profile_icon",
+    name: "기본 이니셜",
+    description: "닉네임 첫 글자 · 블루-인디고 그라데이션",
+    tier: "basic",
+    price: 0, // 기본 제공
+  },
   {
     id: "profile_icon_color_dot",
     category: "profile_icon",
     name: "Color Dot",
     description: "미니멀 단색 원 · 컬러 선택 가능",
-    tier: "basic",
-    price: 500,
+    tier: "normal",
+    price: 1000,
   },
   {
     id: "profile_icon_cyber_robot",
     category: "profile_icon",
     name: "Cyber Robot",
     description: "청록 네온 발광 · LED 인디케이터",
-    tier: "normal",
+    tier: "special",
     price: 4500,
   },
   {
@@ -202,7 +212,7 @@ export const COSMETIC_CATALOG = [
     id: "profile_icon_flame_dragon",
     category: "profile_icon",
     name: "Flame Dragon",
-    description: "회전 광원 + 맥동 + 보조 불꽃",
+    description: "큰 불꽃 + 좌우 작은 불꽃 · 호버 시 격렬히 타오름",
     tier: "legendary",
     price: 12000,
   },
@@ -210,7 +220,7 @@ export const COSMETIC_CATALOG = [
     id: "profile_icon_space_voyager",
     category: "profile_icon",
     name: "Space Voyager",
-    description: "궤도 회전 + 별 깜빡임 + 로켓 부유",
+    description: "사선 비행 우주선 · 호버 시 아이콘 궤도 선회",
     tier: "legendary",
     price: 13500,
   },
@@ -229,7 +239,7 @@ export const COSMETIC_CATALOG = [
     category: "font",
     name: "JetBrains Mono",
     description: "넓은 글자폭 · 가독성 우수",
-    tier: "basic",
+    tier: "normal",
     price: 800,
   },
   {
@@ -263,16 +273,16 @@ export const COSMETIC_CATALOG = [
     category: "sound",
     name: "Keyboard Basic",
     description: "청축 기계식 클릭감",
-    tier: "basic",
-    price: 0, // 기본 제공
+    tier: "normal",
+    price: 1500,
   },
   {
     id: "sound_duck_steps",
     category: "sound",
     name: "Duck Steps",
     description: "오리 발걸음 · 물갈퀴 끈적이는 발자국",
-    tier: "normal",
-    price: 2000,
+    tier: "special",
+    price: 4000,
   },
   {
     id: "sound_raindrops",

@@ -10,8 +10,10 @@ import {
   getTypingEffectComponent,
   getProfileIconComponent,
   getFontClassName,
-  getSoundPackKey,
 } from "../cosmetics/registry";
+import { useAuth } from "../../contexts/AuthContext";
+import DefaultInitialIcon from "../common/DefaultInitialIcon";
+import { getSoundVariants, soundManager } from "../../utils/soundManager";
 
 const DEMO_TEXT = 'printf("Hello, World!");';
 
@@ -62,11 +64,16 @@ const ThemePreview = ({ item, variant }) => {
         isModal ? "h-72" : "aspect-[3/2]",
       ].join(" ")}
     >
-      {Theme && (
+      {Theme ? (
         // 단계 2 registry는 모듈 상단에 정의된 안정 컴포넌트를 id로 동적 디스패치
         // — 렌더 중 컴포넌트 생성이 아니므로 규칙 오탐.
         // eslint-disable-next-line react-hooks/static-components
         <Theme>{isModal ? <FakeEditor /> : <div className="h-full" />}</Theme>
+      ) : (
+        // "기본 배경"(테마 미적용) — 플레인 에디터 배경 표현
+        <div className="h-full w-full bg-slate-900">
+          {isModal && <FakeEditor />}
+        </div>
       )}
     </div>
   );
@@ -146,6 +153,7 @@ const TypingEffectPreview = ({ item, variant }) => {
               key={counter}
               triggerId={counter}
               position={{ x: 0, y: 0 }}
+              char={DEMO_TEXT[demoCursor - 1]}
             />
           </div>
         ) : (
@@ -163,6 +171,11 @@ const TypingEffectPreview = ({ item, variant }) => {
 const ProfileIconPreview = ({ item, variant }) => {
   const Icon = getProfileIconComponent(item.id);
   const isModal = variant === "modal";
+  const auth = useAuth();
+  // "기본 이니셜"처럼 registry 에 없는 아이콘은 닉네임 이니셜로 폴백.
+  const nickname =
+    auth?.user?.nickname || auth?.user?.username || "사용자";
+  const px = isModal ? 180 : 100;
 
   return (
     <div
@@ -173,7 +186,15 @@ const ProfileIconPreview = ({ item, variant }) => {
     >
       {/* registry 동적 디스패치(단계 2) — 모듈 상단 정의 안정 컴포넌트 */}
       {/* eslint-disable-next-line react-hooks/static-components */}
-      {Icon && <Icon size={isModal ? 180 : 100} />}
+      {Icon && <Icon size={px} />}
+      {/* "기본 이니셜"처럼 registry 에 없는 아이콘은 닉네임 이니셜로 폴백 */}
+      {!Icon && (
+        <DefaultInitialIcon
+          name={nickname}
+          size={px}
+          className="rounded-2xl"
+        />
+      )}
     </div>
   );
 };
@@ -228,15 +249,15 @@ const FontPreview = ({ item, variant }) => {
   );
 };
 
-// ── 사운드: 재생 버튼만 (console.log) ────────────────────────
-const SOUND_VARIANTS = ["main", "var1", "var2", "var3"];
-
+// ── 사운드: 변형별 실제 미리듣기 재생 ────────────────────────
 const SoundPreview = ({ item, variant }) => {
-  const soundFile = getSoundPackKey(item.id) ?? item.id;
   const isModal = variant === "modal";
+  // 팩별 실제 변형(soundManager 단일 소스). duck/rain 은 3개라 var3 버튼 없음.
+  const variants = getSoundVariants(item.id);
 
+  // 클릭한 변형을 실제로 재생(soundManager). item.id = "sound_duck_steps".
   const play = (which) => {
-    console.log("play:", soundFile, which);
+    soundManager.play(item.id, which);
   };
 
   if (isModal) {
@@ -244,7 +265,7 @@ const SoundPreview = ({ item, variant }) => {
       <div className="flex h-72 flex-col items-center justify-center gap-4 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 p-6">
         <p className="text-sm font-bold text-white/80">변형 미리듣기</p>
         <div className="grid grid-cols-2 gap-3">
-          {SOUND_VARIANTS.map((which) => (
+          {variants.map((which) => (
             <button
               key={which}
               type="button"

@@ -10,20 +10,26 @@ import { COSMETIC_CATALOG, getItemById } from "../data/cosmeticsCatalog";
 
 export const STORAGE_KEY = "codedash_cosmetics";
 
-// 기본 제공 아이템 (slug). 신규/복원 실패 시 기본값.
-export const DEFAULT_OWNED_ITEM_IDS = ["d2coding", "keyboard_basic", "color_dot"];
+// 기본 제공 아이템 (slug, price 0). 신규/복원 실패 시 기본값.
+// 모두 "기본" 아이템이라 상점에서는 빠지고 전 계정 인벤토리에 항상 보유.
+//  - "initial"  profile_icon: 레지스트리에 없는 의도된 식별자 → 닉네임 이니셜 폴백
+//  - "default"  theme:        레지스트리에 없는 의도된 식별자 → 플레인 배경
+//  - "d2coding" font:         실제 기본 폰트
+// 사운드/타이핑효과는 기본 제공 항목이 없다(미장착=무음/무효과, 그래도 작동).
+export const DEFAULT_OWNED_ITEM_IDS = ["d2coding", "initial", "default"];
 export const DEFAULT_EQUIPPED = {
   font: "d2coding",
-  sound: "keyboard_basic",
-  profile_icon: "color_dot",
+  profile_icon: "initial",
+  theme: "default",
 };
 export const DEFAULT_LP = 0;
 
-// 해제 시 기본 아이템으로 되돌리는 카테고리 (slug). 그 외(theme/typing_effect)는 완전 해제.
+// 해제 시 "기본"으로 되돌리는 카테고리 (slug) — theme/icon/font 는 빈칸 대신
+// 항상 기본 장착. sound/typing_effect 는 목록에 없음 → 해제 시 완전 미장착.
 export const DEFAULTABLE_CATEGORIES = {
   font: "d2coding",
-  sound: "keyboard_basic",
-  profile_icon: "color_dot",
+  profile_icon: "initial",
+  theme: "default",
 };
 
 // 카탈로그 id 접두사 (긴 것부터)
