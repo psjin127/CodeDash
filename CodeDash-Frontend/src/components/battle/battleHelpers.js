@@ -28,12 +28,12 @@ export const calculateCorrectDamage = (combo) => {
 };
 
 // 실시간 WPM 계산 — 원본 demo.html 2587~2589줄
-//   WPM 표준: 1단어 = 5타. (정타수 / 5) / 경과 분
+//   연습모드와 동일하게 정타수 / 경과 분 기준으로 표시
 //   초반 3초 미만은 0으로 표시 (초반 노이즈 회피, 양쪽 패널 동기화)
 export const calculateWpm = (correctCount, elapsedSec) => {
   if (elapsedSec < 3) return 0;
   const elapsedMin = elapsedSec / 60;
-  return Math.round((correctCount / 5) / elapsedMin);
+  return Math.round(correctCount / elapsedMin);
 };
 
 // 디버프 자동 선택 — 원본 demo.html chooseSmartDebuff 2497~2510줄

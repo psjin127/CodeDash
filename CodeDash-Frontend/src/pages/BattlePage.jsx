@@ -21,6 +21,7 @@ import {
 } from "../components/battle/data/battleConstants";
 import { BATTLE_CODES } from "../components/battle/data/battleCodes";
 import {
+  calculateWpm,
   getRankingBotStats,
   pickNextRankingCode,
 } from "../components/battle/battleHelpers";
@@ -126,10 +127,7 @@ const BattlePage = () => {
   const handleBattleComplete = (result, fBy, stats) => {
     if (mode === "RANKING" && rankingSession) {
       // 누적 통계 갱신 (이번 봇과의 한 판 stats를 세션 누계에 합산)
-      const youWpm =
-        stats.elapsedSec >= 3
-          ? Math.round((stats.you.correctCount / 5) / (stats.elapsedSec / 60))
-          : 0;
+      const youWpm = calculateWpm(stats.you.correctCount, stats.elapsedSec);
       const updatedSession = {
         ...rankingSession,
         peakCombo: Math.max(rankingSession.peakCombo, stats.you.maxCombo),

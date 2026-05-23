@@ -1,5 +1,6 @@
 import { useState } from "react";
 import RankingsModal from "./RankingsModal";
+import { Link } from "react-router-dom";
 
 const LANGUAGES = [
   { key: "C", icon: "C", name: "C 언어", sub: "시스템 / 입문" },
@@ -163,6 +164,12 @@ const RankingLobbyScreen = ({ onBack, onStart }) => {
             >
               랭킹 확인
             </button>
+            <Link
+              to="/expo/ranking"
+              className="mt-3 block w-full rounded-2xl border-2 border-blue-200 bg-white px-5 py-3 text-center text-sm font-bold text-blue-600 transition-all hover:bg-blue-50 hover:shadow-md"
+            >
+              📊 통합 랭킹 보기
+            </Link>
           </section>
         </div>
       </div>

@@ -9,6 +9,7 @@ import ResultPage from "../pages/ResultPage";
 import MyPage from "../pages/MyPage";
 import BattlePage from "../pages/BattlePage";
 import PointShopPage from "../pages/PointShopPage";
+import ExpoRankingPage from "../pages/ExpoRankingPage";
 
 const AppRouter = () => {
   return (
@@ -44,7 +45,9 @@ const AppRouter = () => {
             </ProtectedRoute>
           }
         />
+        <Route path="/expo/ranking" element={<ExpoRankingPage />} />
       </Routes>
+      
     </BrowserRouter>
   );
 };
