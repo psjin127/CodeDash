@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { getMyProfile, login as loginApi } from "../api/authApi";
 import { getToken, removeToken, saveToken } from "../utils/token";
+import { addPointsApi } from "../api/pointApi";
 
 const AuthContext = createContext(null);
 
@@ -45,6 +46,15 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   };
 
+  const addPoints = async (amount) => {
+    const data = await addPointsApi(amount);
+
+    setUser((prev) => ({
+      ...prev,
+     points: data.points,
+   }));
+  };
+
   const value = useMemo(
     () => ({
       accessToken,
@@ -53,6 +63,7 @@ export const AuthProvider = ({ children }) => {
       isAuthenticated: !!accessToken,
       login,
       logout,
+      addPoints,
     }),
     [accessToken, user, loading]
   );

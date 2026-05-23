@@ -13,11 +13,19 @@ import { useCosmetics } from "../contexts/CosmeticsContext";
 import ShopItemCard from "../components/shop/ShopItemCard";
 import PreviewModal from "../components/shop/PreviewModal";
 import PurchaseConfirmModal from "../components/shop/PurchaseConfirmModal";
+import { useAuth } from "../contexts/AuthContext";
 
 const FILTER_TABS = [{ key: "all", label: "전체" }, ...COSMETIC_CATEGORIES];
 
 export default function PointShopPage() {
-  const { lp, purchaseItem, addLp } = useCosmetics();
+  const { purchaseItem } = useCosmetics();
+  const { user, addPoints } = useAuth();
+
+  const lp =
+    user?.points ??
+    user?.point ??
+    user?.p ??
+    0;
 
   const [activeCategory, setActiveCategory] = useState("all");
   const [previewItemId, setPreviewItemId] = useState(null);
@@ -124,7 +132,7 @@ export default function PointShopPage() {
                 </div>
                 <span className="text-lg font-bold text-white">
                   {lp.toLocaleString()}
-                  <span className="ml-1 text-sm text-blue-100">LP</span>
+                  <span className="ml-1 text-sm text-blue-100">P</span>
                 </span>
               </div>
             </div>
@@ -209,10 +217,10 @@ export default function PointShopPage() {
       {import.meta.env.DEV && (
         <button
           type="button"
-          onClick={() => addLp(10000)}
+          onClick={() => addPoints(10000)}
           className="fixed bottom-4 right-4 z-[90] rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white shadow-lg"
         >
-          +10,000 LP (DEV)
+          +10,000 P (DEV)
         </button>
       )}
     </div>

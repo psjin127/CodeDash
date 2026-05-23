@@ -1836,3 +1836,18 @@ def explain_code(data: dict):
     return {
         "summary": response.text
     }
+
+@app.post("/users/add-points")
+def add_points(
+    amount: int,
+    current_user = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    current_user.points += amount
+
+    db.commit()
+    db.refresh(current_user)
+
+    return {
+        "points": current_user.points
+    }

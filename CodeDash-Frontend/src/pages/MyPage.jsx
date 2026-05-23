@@ -4,6 +4,7 @@ import { getMyProfile } from "../api/userApi";
 import { getMyRecords, getMyRecordStats } from "../api/recordApi";
 import { getTextDetail } from "../api/practiceApi";
 import BattleSection from "../components/mypage/BattleSection";
+import { useAuth } from "../contexts/AuthContext"; // 👈 추가
 import {
   getTodayDailyQuests,
   claimDailyQuestReward,
@@ -16,6 +17,7 @@ import AchievementSection from "../components/mypage/AchievementSection";
 import AttendanceSection from "../components/mypage/AttendanceSection";
 import InventorySection from "../components/mypage/InventorySection";
 import EquippedProfileIcon from "../components/common/EquippedProfileIcon";
+
 
 const getNumber = (value) => Number(value || 0);
 
@@ -168,6 +170,7 @@ const getTopPercent = (totalRecords, avgAccuracy) => {
 };
 
 export default function MyPage() {
+  const { addPoints } = useAuth();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("profile");
@@ -331,6 +334,11 @@ export default function MyPage() {
         );
       }
 
+      if (result?.reward_points) {
+        await addPoints(Number(result.reward_points)); // 👈 추가
+      }
+      
+
       alert(`보상을 수령했습니다. +${result.reward_points}P`);
     } catch (error) {
       console.error("일일퀘스트 보상 수령 실패:", error);
@@ -360,6 +368,10 @@ export default function MyPage() {
         );
       }
 
+      if (result?.reward_points) {
+        await addPoints(Number(result.reward_points)); // 👈 추가
+      }
+      
       alert(`업적 보상을 수령했습니다. +${result.reward_points}P`);
     } catch (error) {
       console.error("업적 보상 수령 실패:", error);
