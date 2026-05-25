@@ -11,6 +11,9 @@ import TypingPracticePanel from "../components/practice/TypingPracticePanel";
 import Button from "../components/common/Button";
 import ResultModal from "../components/result/ResultModal";
 import { explainRecord } from "../api/aiApi";
+import { useEquippedTheme } from "../hooks/cosmetics";
+import EquippedProfileIcon from "../components/common/EquippedProfileIcon";
+import { useAuth } from "../contexts/AuthContext";
 
 const normalizeText = (value) => {
   return (value || "")
@@ -25,6 +28,9 @@ const getTextLength = (value) => {
 
 const PracticePage = () => {
   const { textId } = useParams();
+
+  const Theme = useEquippedTheme();
+  const { user } = useAuth();
 
   const [text, setText] = useState(null);
   const [typedText, setTypedText] = useState("");
@@ -257,6 +263,17 @@ const PracticePage = () => {
         <section className="mb-6">
           <div className="mb-4 flex items-start justify-between gap-4">
             <div className="min-w-0">
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
+                <EquippedProfileIcon
+                  name={user?.nickname || user?.username || "?"}
+                  size={28}
+                  className="rounded-full"
+                />
+                <span className="text-sm font-bold text-slate-700">
+                  {user?.nickname || user?.username || "사용자"}
+                </span>
+              </div>
+
               <h1 className="mb-2 text-3xl font-extrabold tracking-tight text-slate-900">
                 실시간 타자 에디터
               </h1>
@@ -302,12 +319,33 @@ const PracticePage = () => {
 
         <section className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_220px]">
           <div className="min-w-0">
-            <TypingPracticePanel
-              text={normalizedContent}
-              typedText={normalizedTypedText}
-              onChange={handleTypingChange}
-              title={text.title}
-            />
+            {Theme ? (
+              <div className="relative overflow-hidden rounded-2xl">
+                <div className="absolute inset-0">
+                  {/* registry 동적 디스패치(꾸미기) — 모듈 상단 정의 안정 컴포넌트 */}
+                  {/* eslint-disable-next-line react-hooks/static-components */}
+                  <Theme>
+                    <div className="h-full w-full" />
+                  </Theme>
+                </div>
+                <div className="relative z-10">
+                  <TypingPracticePanel
+                    text={normalizedContent}
+                    typedText={normalizedTypedText}
+                    onChange={handleTypingChange}
+                    title={text.title}
+                    transparent
+                  />
+                </div>
+              </div>
+            ) : (
+              <TypingPracticePanel
+                text={normalizedContent}
+                typedText={normalizedTypedText}
+                onChange={handleTypingChange}
+                title={text.title}
+              />
+            )}
           </div>
 
           <aside className="flex flex-col gap-4">

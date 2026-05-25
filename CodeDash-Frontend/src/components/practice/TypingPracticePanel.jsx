@@ -1,4 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEquippedFontClass,
+  useEquippedTypingEffect,
+  useEquippedSoundId,
+} from "../../hooks/cosmetics";
+import { soundManager } from "../../utils/soundManager";
+
+const MAX_CONCURRENT_EFFECTS = 5;
+const EFFECT_LIFETIME_MS = 800;
 
 const KEYWORDS = new Set([
   "import",
@@ -130,11 +139,23 @@ const TypingPracticePanel = ({
   typedText,
   onChange,
   title = "UserProfile.tsx",
+  transparent = false,
 }) => {
   const inputRef = useRef(null);
   const currentLineRef = useRef(null);
   const scrollContainerRef = useRef(null);
   const [isComposing, setIsComposing] = useState(false);
+
+  const fontClass = useEquippedFontClass();
+  const TypingEffect = useEquippedTypingEffect();
+  const soundPackId = useEquippedSoundId();
+
+  const [effects, setEffects] = useState([]);
+  const effectIdRef = useRef(0);
+  const overlayRef = useRef(null);
+  const effectTimeoutsRef = useRef([]);
+  const prevTypedLengthRef = useRef(0);
+  const isComposingRef = useRef(false);
 
   const normalizedText = useMemo(() => normalizeValue(text), [text]);
   const normalizedTypedText = useMemo(
@@ -267,10 +288,12 @@ const TypingPracticePanel = ({
 
   const handleCompositionStart = () => {
     setIsComposing(true);
+    isComposingRef.current = true;
   };
 
   const handleCompositionEnd = (e) => {
     setIsComposing(false);
+    isComposingRef.current = false;
 
     const rawValue = normalizeValue(e.currentTarget.value);
     const nextValue = autoAdvanceLineBreakAndIndent(limitToTargetLength(rawValue));
@@ -298,6 +321,80 @@ const TypingPracticePanel = ({
       return;
     }
   };
+
+  // 꾸미기: 정타 1회당 효과 1회 + 사운드 1회. 백스페이스/오타/리피트는 트리거 X.
+  // typedLength 가 prev 보다 늘었고, 새로 추가된 마지막 글자가 target 과 일치할 때만.
+  // 자동 들여쓰기로 여러 글자가 한 번에 늘어나도 마지막 한 글자에만 1회 트리거.
+  // composition(한글 조합) 중에는 안전하게 막아둔다.
+  useEffect(() => {
+    const prev = prevTypedLengthRef.current;
+    const curr = typedChars.length;
+    prevTypedLengthRef.current = curr;
+
+    if (curr <= prev) return;
+    if (isComposingRef.current) return;
+
+    const lastIndex = curr - 1;
+    if (lastIndex < 0) return;
+    if (targetChars[lastIndex] === undefined) return;
+    if (typedChars[lastIndex] !== targetChars[lastIndex]) return;
+
+    if (soundPackId) {
+      soundManager.play(soundPackId);
+    }
+
+    if (TypingEffect) {
+      const id = ++effectIdRef.current;
+      const overlay = overlayRef.current;
+      const container = scrollContainerRef.current;
+      let x = 0;
+      let y = 0;
+
+      if (overlay && container) {
+        const orc = overlay.getBoundingClientRect();
+        let caretEl = container.querySelector('[data-caret="true"]');
+
+        if (!caretEl) {
+          const chars = container.querySelectorAll("[data-index]");
+          caretEl = chars[chars.length - 1] || null;
+        }
+
+        if (caretEl) {
+          const cr = caretEl.getBoundingClientRect();
+          x = cr.left - orc.left + cr.width / 2;
+          y = cr.top - orc.top + cr.height / 2;
+        } else {
+          x = orc.width / 2;
+          y = orc.height / 2;
+        }
+      }
+
+      const char = targetChars[lastIndex];
+
+      setEffects((prevEffects) => {
+        const trimmed =
+          prevEffects.length >= MAX_CONCURRENT_EFFECTS
+            ? prevEffects.slice(-(MAX_CONCURRENT_EFFECTS - 1))
+            : prevEffects;
+
+        return [...trimmed, { id, x, y, char }];
+      });
+
+      const timer = setTimeout(() => {
+        setEffects((p) => p.filter((e) => e.id !== id));
+      }, EFFECT_LIFETIME_MS);
+
+      effectTimeoutsRef.current.push(timer);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typedChars.length]);
+
+  useEffect(() => {
+    const timeouts = effectTimeoutsRef.current;
+    return () => {
+      timeouts.forEach(clearTimeout);
+    };
+  }, []);
 
   const getCharStatus = (index, char) => {
     if (index < typedChars.length) {
@@ -347,6 +444,8 @@ const TypingPracticePanel = ({
         return (
           <span
             key={currentIndex}
+            data-index={currentIndex}
+            data-caret={status === "current" ? "true" : undefined}
             className={`transition-colors ${finalClass}`}
           >
             {char === " " ? "\u00A0" : char}
@@ -382,7 +481,12 @@ const TypingPracticePanel = ({
 
   return (
     <div className="group relative">
-      <div className="flex items-center justify-between rounded-t-2xl bg-[#1e1e1e] px-4 py-3">
+      <div
+        className={[
+          "flex items-center justify-between rounded-t-2xl px-4 py-3",
+          transparent ? "bg-[#1e1e1e]/90" : "bg-[#1e1e1e]",
+        ].join(" ")}
+      >
         <div className="flex items-center gap-6">
           <div className="flex gap-2">
             <div className="h-3 w-3 rounded-full bg-[#ff5f56]" />
@@ -406,7 +510,10 @@ const TypingPracticePanel = ({
 
       <section
         onClick={focusInput}
-        className="relative cursor-text rounded-b-2xl bg-[#1e1e1e] outline-none shadow-[0_0_20px_rgba(0,88,190,0.05)] focus-within:ring-2 focus-within:ring-blue-500/40"
+        className={[
+          "relative cursor-text rounded-b-2xl outline-none shadow-[0_0_20px_rgba(0,88,190,0.05)] focus-within:ring-2 focus-within:ring-blue-500/40",
+          transparent ? "bg-[#1e1e1e]/60" : "bg-[#1e1e1e]",
+        ].join(" ")}
       >
         <textarea
           ref={inputRef}
@@ -424,7 +531,10 @@ const TypingPracticePanel = ({
 
         <div
           ref={scrollContainerRef}
-          className="codedash-scroll max-h-[520px] overflow-y-auto p-8 font-mono text-lg leading-8"
+          className={[
+            "codedash-scroll max-h-[520px] overflow-y-auto p-8 text-lg leading-8",
+            fontClass || "font-mono",
+          ].join(" ")}
         >
           <div className="mb-4 text-xs tracking-widest text-slate-500">
             패널을 클릭한 뒤 바로 타이핑하세요
@@ -437,6 +547,32 @@ const TypingPracticePanel = ({
           <div className="space-y-1">{renderedText}</div>
         </div>
       </section>
+
+      {TypingEffect && (
+        <div
+          ref={overlayRef}
+          className="pointer-events-none absolute inset-0 z-50"
+        >
+          {effects.map((e) => (
+            <div
+              key={e.id}
+              className="absolute"
+              style={{
+                left: e.x,
+                top: e.y,
+                transform: "translate(-50%, -50%)",
+              }}
+            >
+              {/* TypingEffect 는 훅 반환값이라 static-components 규칙 비대상 */}
+              <TypingEffect
+                triggerId={e.id}
+                position={{ x: 0, y: 0 }}
+                char={e.char}
+              />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

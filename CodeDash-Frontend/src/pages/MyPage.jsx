@@ -17,6 +17,7 @@ import AchievementSection from "../components/mypage/AchievementSection";
 import AttendanceSection from "../components/mypage/AttendanceSection";
 import InventorySection from "../components/mypage/InventorySection";
 import EquippedProfileIcon from "../components/common/EquippedProfileIcon";
+import Wordmark from "../components/common/Wordmark";
 
 
 const getNumber = (value) => Number(value || 0);
@@ -479,7 +480,7 @@ export default function MyPage() {
             C
           </div>
 
-          <h1 className="text-xl font-extrabold text-slate-900">CodeDash</h1>
+          <h1 className="text-xl font-extrabold"><Wordmark /></h1>
         </Link>
 
         <div className="mb-4 text-xs font-bold uppercase tracking-widest text-slate-400">

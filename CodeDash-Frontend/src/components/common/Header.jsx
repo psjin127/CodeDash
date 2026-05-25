@@ -1,6 +1,7 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import EquippedProfileIcon from "./EquippedProfileIcon";
+import Wordmark from "./Wordmark";
 
 const NAV_ITEMS = [
   {
@@ -44,9 +45,9 @@ const Header = () => {
         <div className="flex items-center gap-8">
           <Link
             to="/"
-            className="text-xl font-black tracking-tight text-blue-600"
+            className="text-xl font-black tracking-tight"
           >
-            CodeDash
+            <Wordmark />
           </Link>
 
           <nav className="hidden items-center gap-7 md:flex">
