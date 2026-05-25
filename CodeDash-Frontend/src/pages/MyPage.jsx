@@ -487,7 +487,15 @@ export default function MyPage() {
         </div>
 
         <nav className="space-y-3">
-          <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-slate-500 hover:bg-white hover:shadow">
+          <button
+            type="button"
+            onClick={() => setActiveTab("practice-hub")}
+            className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 transition ${
+              activeTab === "practice-hub"
+                ? "bg-white font-bold text-blue-600 shadow"
+                : "text-slate-500 hover:bg-white hover:shadow"
+            }`}
+          >
             📄 연습 허브
           </button>
 
@@ -560,6 +568,8 @@ export default function MyPage() {
               ? "게임 모드 기록"
               : activeTab === "inventory"
               ? "인벤토리"
+              : activeTab === "practice-hub"
+              ? "연습 허브"
               : "내 통계"}
           </h2>
 
@@ -880,6 +890,243 @@ export default function MyPage() {
                               </td>
 
                               <td className="px-6 py-5 text-right font-black text-blue-600">
+                                +{xp} XP
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+          </>
+        )}
+
+        {activeTab === "practice-hub" && (
+          <>
+            {recordsError && (
+              <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-600">
+                {recordsError}
+              </div>
+            )}
+
+            <section className="mb-8 grid gap-6 md:grid-cols-4">
+              <SummaryCard label="총 연습" value={`${totalCount}회`} />
+              <SummaryCard
+                label="평균 속도"
+                value={`${Math.round(avgSpeed)} WPM`}
+              />
+              <SummaryCard
+                label="평균 정확도"
+                value={`${avgAccuracy.toFixed(1)}%`}
+              />
+              <SummaryCard
+                label="누적 연습 시간"
+                value={formatDuration(totalDuration)}
+              />
+            </section>
+
+            <section className="mb-8 grid gap-6 lg:grid-cols-[1fr_0.85fr]">
+              <div className="rounded-3xl bg-white p-8 shadow-sm">
+                <p className="text-sm font-black uppercase tracking-widest text-blue-600">
+                  Practice Summary
+                </p>
+                <h3 className="mt-2 text-3xl font-black text-slate-950">
+                  연습 모드 기록
+                </h3>
+                <p className="mt-3 text-sm font-semibold leading-6 text-slate-500">
+                  지금까지 완료한 연습 모드 기록을 기준으로 속도, 정확도,
+                  입력량을 확인할 수 있습니다.
+                </p>
+
+                <div className="mt-8 grid gap-4 sm:grid-cols-3">
+                  <div className="rounded-2xl bg-blue-50 p-5">
+                    <p className="text-xs font-black uppercase tracking-widest text-blue-600">
+                      Best WPM
+                    </p>
+                    <p className="mt-2 text-3xl font-black text-slate-950">
+                      {Math.round(maxSpeed)}
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl bg-slate-50 p-5">
+                    <p className="text-xs font-black uppercase tracking-widest text-slate-400">
+                      Typed
+                    </p>
+                    <p className="mt-2 text-3xl font-black text-slate-950">
+                      {totalChars.toLocaleString("ko-KR")}
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl bg-slate-50 p-5">
+                    <p className="text-xs font-black uppercase tracking-widest text-slate-400">
+                      Rank
+                    </p>
+                    <p className="mt-2 text-3xl font-black text-slate-950">
+                      상위 {topPercent}%
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-3xl bg-white p-8 shadow-sm">
+                <p className="text-sm font-black uppercase tracking-widest text-blue-600">
+                  Languages
+                </p>
+                <h3 className="mt-2 text-3xl font-black text-slate-950">
+                  연습 언어
+                </h3>
+
+                <div className="mt-6 space-y-4">
+                  {languageDistribution.length === 0 ? (
+                    <p className="rounded-2xl bg-slate-50 p-5 text-sm font-semibold text-slate-400">
+                      아직 언어별 연습 기록이 없습니다.
+                    </p>
+                  ) : (
+                    languageDistribution.map((item) => (
+                      <div
+                        key={item.language}
+                        className="rounded-2xl border border-slate-100 bg-slate-50 p-5"
+                      >
+                        <div className="mb-3 flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-xs font-black text-blue-700">
+                              {getLanguageBadge(item.language)}
+                            </span>
+                            <span className="font-black text-slate-950">
+                              {item.language}
+                            </span>
+                          </div>
+                          <span className="font-black text-blue-600">
+                            {item.percent}%
+                          </span>
+                        </div>
+
+                        <div className="h-2 overflow-hidden rounded-full bg-slate-200">
+                          <div
+                            className="h-full rounded-full bg-blue-600"
+                            style={{ width: `${item.percent}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-3xl bg-white p-6 shadow-sm">
+              <div className="mb-5 flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-black uppercase tracking-widest text-blue-600">
+                    Practice History
+                  </p>
+                  <h3 className="mt-2 text-3xl font-black text-slate-950">
+                    연습 기록
+                  </h3>
+                </div>
+              </div>
+
+              <div className="overflow-hidden rounded-3xl border border-slate-200">
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[860px] border-collapse text-left">
+                    <thead className="bg-slate-50 text-xs font-black uppercase tracking-widest text-slate-400">
+                      <tr>
+                        <th className="px-5 py-4">날짜</th>
+                        <th className="px-5 py-4">문제</th>
+                        <th className="px-5 py-4">속도</th>
+                        <th className="px-5 py-4">정확도</th>
+                        <th className="px-5 py-4">시간</th>
+                        <th className="px-5 py-4 text-right">XP</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {recordsLoading ? (
+                        <tr>
+                          <td
+                            colSpan={6}
+                            className="px-5 py-12 text-center text-sm font-semibold text-slate-500"
+                          >
+                            연습 기록을 불러오는 중입니다...
+                          </td>
+                        </tr>
+                      ) : records.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={6}
+                            className="px-5 py-12 text-center text-sm font-semibold text-slate-500"
+                          >
+                            아직 연습 기록이 없습니다.
+                          </td>
+                        </tr>
+                      ) : (
+                        records.map((record) => {
+                          const language = getRecordLanguage(record);
+                          const title = getRecordTitle(record);
+                          const speed = getNumber(record.typing_speed);
+                          const accuracy = getNumber(record.accuracy);
+                          const xp = calculateXp(record);
+
+                          return (
+                            <tr
+                              key={record.id}
+                              className="border-t border-slate-100 transition hover:bg-slate-50"
+                            >
+                              <td className="px-5 py-5">
+                                <div className="flex flex-col">
+                                  <span className="font-bold text-slate-900">
+                                    {formatDate(record.created_at)}
+                                  </span>
+                                  <span className="mt-1 text-xs font-semibold text-slate-400">
+                                    {formatTime(record.created_at)}
+                                  </span>
+                                </div>
+                              </td>
+
+                              <td className="px-5 py-5">
+                                <div className="flex items-center gap-3">
+                                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-xs font-black text-blue-700">
+                                    {getLanguageBadge(language)}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <p className="truncate font-black text-slate-950">
+                                      {title}
+                                    </p>
+                                    <p className="mt-1 text-xs font-semibold text-slate-400">
+                                      {language}
+                                    </p>
+                                  </div>
+                                </div>
+                              </td>
+
+                              <td className="px-5 py-5 font-black text-slate-950">
+                                {Math.round(speed)} WPM
+                              </td>
+
+                              <td className="px-5 py-5">
+                                <div className="flex items-center gap-3">
+                                  <span className="font-black text-slate-950">
+                                    {accuracy.toFixed(1)}%
+                                  </span>
+                                  <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-100">
+                                    <div
+                                      className="h-full rounded-full bg-blue-600"
+                                      style={{
+                                        width: `${Math.min(100, accuracy)}%`,
+                                      }}
+                                    />
+                                  </div>
+                                </div>
+                              </td>
+
+                              <td className="px-5 py-5 font-bold text-slate-600">
+                                {formatDuration(record.duration)}
+                              </td>
+
+                              <td className="px-5 py-5 text-right font-black text-blue-600">
                                 +{xp} XP
                               </td>
                             </tr>
