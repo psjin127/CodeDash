@@ -75,6 +75,7 @@ const PracticeListPage = () => {
   const contentRef = useRef(null);
   const difficultyRef = useRef(null);
   const practiceListRef = useRef(null);
+  const allProblemRef = useRef(null);
   const aiRef = useRef(null);
 
   const [selectedLanguage, setSelectedLanguage] = useState("python");
@@ -84,6 +85,7 @@ const PracticeListPage = () => {
   const [allTexts, setAllTexts] = useState([]);
   const [myRecords, setMyRecords] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [showAllProblems, setShowAllProblems] = useState(false);
 
   const scrollToSection = (ref) => {
     ref.current?.scrollIntoView({
@@ -519,7 +521,7 @@ const PracticeListPage = () => {
               </div>
             ) : (
               <div className="space-y-4">
-                {filteredTexts.slice(0, 3).map((text, index) => (
+                {(showAllProblems ? filteredTexts : filteredTexts.slice(0, 3)).map((text, index) => (
                   <button
                     key={text.id}
                     type="button"
@@ -554,16 +556,19 @@ const PracticeListPage = () => {
                   </button>
                 ))}
 
-                <button
-                  type="button"
-                  className="w-full rounded-2xl bg-white py-4 text-sm font-black text-slate-600 shadow-sm hover:bg-slate-100"
-                >
-                  모든 문제 보기 →
-                </button>
+                {filteredTexts.length > 3 && (
+          <button
+            type="button"
+            onClick={() => setShowAllProblems((prev) => !prev)}
+            className="w-full rounded-2xl bg-white py-4 text-sm font-black text-slate-600 shadow-sm hover:bg-slate-100"
+          >
+            {showAllProblems ? "접기 ↑" : "모든 문제 보기 →"}
+          </button>
+        )}
               </div>
             )}
           </section>
-
+         
           <section ref={aiRef} className="mt-10 scroll-mt-28">
             <AIPracticeGeneratorCard
               selectedLanguage={selectedLanguageLabel}
