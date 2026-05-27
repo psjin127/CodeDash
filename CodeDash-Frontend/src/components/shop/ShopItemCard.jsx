@@ -1,7 +1,9 @@
 // CodeDash 꾸미기 - 상점 아이템 카드
 // 꾸미기 시스템 단계 4/7(포인트 상점)에서 신설.
 //
-// 상태 3종 시각 구분: 보유 중(indigo, 비활성) / LP 부족(slate, 비활성) / 구매 가능(blue).
+// 상태 3종 시각 구분: 보유 중(indigo, 비활성) / P 부족(slate, 비활성) / 구매 가능(blue).
+// 이미지 미리보기(ItemPreview)는 기존 그대로 유지.
+// 구매 가능 여부는 LP가 아니라 실제 사용자 P(userPoint) 기준으로 판단.
 
 import { useCosmetics } from "../../contexts/CosmeticsContext";
 import ItemPreview from "./ItemPreview";
@@ -10,15 +12,20 @@ import TierBadge from "./TierBadge";
 /**
  * @param {{
  *   item: import("../../data/cosmeticsCatalog.js").CosmeticItem,
+ *   userPoint?: number,
  *   onPreview: (itemId: string) => void,
  *   onBuy: (itemId: string) => void,
  * }} props
  */
-const ShopItemCard = ({ item, onPreview, onBuy }) => {
-  const { hasItem, lp } = useCosmetics();
+const ShopItemCard = ({ item, userPoint = 0, onPreview, onBuy }) => {
+  const { hasItem } = useCosmetics();
 
   const owned = hasItem(item.id);
-  const affordable = lp >= item.price;
+
+  const itemPrice = Number(item?.price ?? 0);
+  const currentPoint = Number(userPoint ?? 0);
+
+  const affordable = currentPoint >= itemPrice;
   const status = owned ? "owned" : affordable ? "buyable" : "poor";
 
   return (
@@ -61,7 +68,7 @@ const ShopItemCard = ({ item, onPreview, onBuy }) => {
             disabled
             className="flex-[1.5] cursor-not-allowed rounded-xl bg-slate-400 py-2.5 text-xs font-bold text-white"
           >
-            LP 부족
+            P 부족
           </button>
         )}
 
@@ -71,7 +78,7 @@ const ShopItemCard = ({ item, onPreview, onBuy }) => {
             onClick={() => onBuy(item.id)}
             className="flex-[1.5] rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700"
           >
-            {item.price.toLocaleString()} LP
+            {itemPrice.toLocaleString()} P
           </button>
         )}
       </div>

@@ -1,6 +1,8 @@
 // CodeDash 포인트 상점
 // 꾸미기 시스템 단계 4/7에서 실제 카탈로그(cosmeticsCatalog) + CosmeticsContext 연결.
 // 기존 하드코딩 가짜 카드 전부 제거, hero-gradient 디자인은 유지.
+// 포인트 단위: LP 제거, P 기준 구매 처리
+// 미리보기에서 구매 시 미리보기 닫고 구매 확인 모달 표시
 
 import { useRef, useState } from "react";
 import Header from "../components/common/Header";
@@ -21,11 +23,7 @@ export default function PointShopPage() {
   const { purchaseItem } = useCosmetics();
   const { user, addPoints } = useAuth();
 
-  const lp =
-    user?.points ??
-    user?.point ??
-    user?.p ??
-    0;
+  const userPoint = Number(user?.points ?? user?.point ?? user?.p ?? 0);
 
   const [activeCategory, setActiveCategory] = useState("all");
   const [previewItemId, setPreviewItemId] = useState(null);
@@ -38,15 +36,42 @@ export default function PointShopPage() {
 
   const showToast = (type, message) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
+
     setToast({ type, message });
     toastTimer.current = setTimeout(() => setToast(null), 2500);
   };
 
+  const handlePreviewBuy = (itemId) => {
+    setPreviewItemId(null);
+    setPendingPurchaseId(itemId);
+  };
+
   const handlePurchaseConfirm = () => {
-    const result = purchaseItem(pendingPurchaseId);
+    if (!pendingItem) return;
+
+    const itemPrice = Number(pendingItem.price ?? 0);
+
+    if (userPoint < itemPrice) {
+      setPendingPurchaseId(null);
+      showToast("error", "포인트가 부족합니다.");
+      return;
+    }
+
+    const result = purchaseItem(pendingPurchaseId, userPoint);
+
     setPendingPurchaseId(null);
     setPreviewItemId(null);
-    showToast(result.success ? "success" : "error", result.message);
+
+    if (result.success) {
+      if (typeof addPoints === "function") {
+        addPoints(-itemPrice);
+      }
+
+      showToast("success", result.message || "아이템을 구매했습니다.");
+      return;
+    }
+
+    showToast("error", result.message || "구매에 실패했습니다.");
   };
 
   const visibleCategories = COSMETIC_CATEGORIES.filter(
@@ -57,41 +82,44 @@ export default function PointShopPage() {
     <div className="min-h-screen bg-slate-50 font-sans text-slate-800">
       <style>{`
 ::-webkit-scrollbar {
-      width: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #f1f5f9;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 3px;
-    }
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
 
 .hero-gradient {
-      background: linear-gradient(90deg, #1d4ed8 0%, #1e3a8a 100%);
-      position: relative;
-      overflow: hidden;
-    }
-    .hero-pattern {
-      position: absolute;
-      right: 0;
-      top: 0;
-      width: 40%;
-      height: 100%;
-      opacity: 0.3;
-      background-image: radial-gradient(circle at 2px 2px, rgba(255,255,255,0.15) 1px, transparent 0);
-      background-size: 20px 20px;
-    }
-    /* Simple circuit-like overlay effect */
-    .hero-circuit {
-      position: absolute;
-      right: 0;
-      top: 0;
-      width: 50%;
-      height: 100%;
-      background: url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
-      opacity: 0.1;
-    }
+  background: linear-gradient(90deg, #1d4ed8 0%, #1e3a8a 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-pattern {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 40%;
+  height: 100%;
+  opacity: 0.3;
+  background-image: radial-gradient(circle at 2px 2px, rgba(255,255,255,0.15) 1px, transparent 0);
+  background-size: 20px 20px;
+}
+
+.hero-circuit {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  background: url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+  opacity: 0.1;
+}
       `}</style>
 
       <Header />
@@ -115,11 +143,14 @@ export default function PointShopPage() {
           <section className="hero-gradient mb-10 rounded-[2rem] p-12 text-white shadow-2xl shadow-blue-200">
             <div className="hero-pattern"></div>
             <div className="hero-circuit"></div>
+
             <div className="relative z-10 max-w-lg">
               <h2 className="mb-4 text-5xl font-black">포인트 상점</h2>
+
               <p className="mb-8 text-lg font-medium text-blue-100">
                 포인트로 코딩 환경을 예술적으로 진화시키세요.
               </p>
+
               <div className="inline-flex items-center gap-3 rounded-2xl border border-white/30 bg-white/20 px-6 py-3 backdrop-blur-md">
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-400 text-white shadow-lg">
                   <svg
@@ -130,8 +161,9 @@ export default function PointShopPage() {
                     <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
                   </svg>
                 </div>
+
                 <span className="text-lg font-bold text-white">
-                  {lp.toLocaleString()}
+                  {userPoint.toLocaleString()}
                   <span className="ml-1 text-sm text-blue-100">P</span>
                 </span>
               </div>
@@ -158,8 +190,6 @@ export default function PointShopPage() {
           </section>
 
           {visibleCategories.map((category) => {
-            // 기본(price 0) 아이템은 상점에서 제외 — 전 계정 기본 보유라
-            // 구매 대상이 아님(인벤토리에서만 노출/장착).
             const items = getItemsByCategory(category.key).filter(
               (item) => item.price > 0
             );
@@ -173,6 +203,7 @@ export default function PointShopPage() {
                       {items.length}
                     </span>
                   </h3>
+
                   {activeCategory === "all" && (
                     <button
                       type="button"
@@ -189,6 +220,7 @@ export default function PointShopPage() {
                     <ShopItemCard
                       key={item.id}
                       item={item}
+                      userPoint={userPoint}
                       onPreview={setPreviewItemId}
                       onBuy={setPendingPurchaseId}
                     />
@@ -204,7 +236,8 @@ export default function PointShopPage() {
         item={previewItem}
         isOpen={Boolean(previewItem)}
         onClose={() => setPreviewItemId(null)}
-        onBuy={setPendingPurchaseId}
+        onBuy={handlePreviewBuy}
+        userPoint={userPoint}
       />
 
       <PurchaseConfirmModal

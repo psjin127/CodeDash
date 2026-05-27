@@ -40,7 +40,7 @@ const PurchaseConfirmModal = ({ item, isOpen, onConfirm, onCancel }) => {
         <p className="mb-6 text-slate-600">
           <b>{item.name}</b>을(를){" "}
           <span className="font-bold text-blue-600">
-            {item.price.toLocaleString()} LP
+            {Number(item.price ?? 0).toLocaleString()} P
           </span>
           에 구매하시겠습니까?
         </p>
