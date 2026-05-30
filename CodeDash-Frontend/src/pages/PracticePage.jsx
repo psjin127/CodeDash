@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import MainLayout from "../layouts/MainLayout";
 import { getTextDetail } from "../api/practiceApi";
@@ -32,6 +32,9 @@ const PracticePage = () => {
 
   const Theme = useEquippedTheme();
   const { user } = useAuth();
+
+  const practiceViewportRef = useRef(null);
+  const isBodyLockedRef = useRef(false);
 
   const [text, setText] = useState(null);
   const [typedText, setTypedText] = useState("");
@@ -79,11 +82,53 @@ const PracticePage = () => {
   const isTyping = typedLength > 0;
   const isCompleted = targetLength > 0 && typedLength >= targetLength;
 
+  const resetBodyScroll = () => {
+    const storedY = Number(document.body.dataset.scrollY || "0");
+
+    document.body.style.position = "";
+    document.body.style.top = "";
+    document.body.style.left = "";
+    document.body.style.right = "";
+    document.body.style.width = "";
+    document.body.style.overflow = "";
+    document.documentElement.style.overflow = "";
+
+    if (document.body.dataset.scrollY) {
+      window.scrollTo(0, storedY);
+    }
+
+    delete document.body.dataset.scrollY;
+    isBodyLockedRef.current = false;
+  };
+
   useEffect(() => {
     const shouldLock = isTyping && !isCompleted;
 
-    if (shouldLock) {
+    if (!shouldLock) {
+      if (isBodyLockedRef.current) {
+        resetBodyScroll();
+      }
+      return;
+    }
+
+    if (isBodyLockedRef.current) return;
+
+    const target = practiceViewportRef.current;
+
+    if (target) {
+      const headerOffset = 24;
+      const targetTop =
+        target.getBoundingClientRect().top + window.scrollY - headerOffset;
+
+      window.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior: "auto",
+      });
+    }
+
+    requestAnimationFrame(() => {
       const scrollY = window.scrollY;
+
       document.body.dataset.scrollY = String(scrollY);
 
       document.body.style.position = "fixed";
@@ -92,33 +137,14 @@ const PracticePage = () => {
       document.body.style.right = "0";
       document.body.style.width = "100%";
       document.body.style.overflow = "hidden";
-    } else {
-      const storedY = Number(document.body.dataset.scrollY || "0");
+      document.documentElement.style.overflow = "hidden";
 
-      document.body.style.position = "";
-      document.body.style.top = "";
-      document.body.style.left = "";
-      document.body.style.right = "";
-      document.body.style.width = "";
-      document.body.style.overflow = "";
-
-      if (document.body.dataset.scrollY) {
-        window.scrollTo(0, storedY);
-      }
-    }
+      isBodyLockedRef.current = true;
+    });
 
     return () => {
-      const storedY = Number(document.body.dataset.scrollY || "0");
-
-      document.body.style.position = "";
-      document.body.style.top = "";
-      document.body.style.left = "";
-      document.body.style.right = "";
-      document.body.style.width = "";
-      document.body.style.overflow = "";
-
-      if (document.body.dataset.scrollY) {
-        window.scrollTo(0, storedY);
+      if (isBodyLockedRef.current) {
+        resetBodyScroll();
       }
     };
   }, [isTyping, isCompleted]);
@@ -139,23 +165,6 @@ const PracticePage = () => {
     if (!normalizedTypedText) return 0;
     return Math.max(0, normalizedTypedText.split("\n").length - 1);
   }, [normalizedTypedText]);
-
-  const resetBodyScroll = () => {
-    const storedY = Number(document.body.dataset.scrollY || "0");
-
-    document.body.style.position = "";
-    document.body.style.top = "";
-    document.body.style.left = "";
-    document.body.style.right = "";
-    document.body.style.width = "";
-    document.body.style.overflow = "";
-
-    if (document.body.dataset.scrollY) {
-      window.scrollTo(0, storedY);
-    }
-
-    delete document.body.dataset.scrollY;
-  };
 
   const handleTypingChange = (value) => {
     const nextValue = normalizeText(value);
@@ -283,16 +292,6 @@ const PracticePage = () => {
                 <span className="truncate">현재 연습 중: {text.title}</span>
               </p>
             </div>
-
-            <div className="shrink-0">
-              <Button
-                variant="secondary"
-                className="w-auto rounded-xl px-5 py-2.5 text-sm font-semibold"
-                onClick={handleRestart}
-              >
-                다시 시작
-              </Button>
-            </div>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
@@ -318,49 +317,66 @@ const PracticePage = () => {
           </div>
         </section>
 
-        <section className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_220px]">
-          <div className="min-w-0">
-            {Theme ? (
-              <div className="relative overflow-hidden rounded-2xl">
-                <div className="absolute inset-0">
-                  {/* registry 동적 디스패치(꾸미기) — 모듈 상단 정의 안정 컴포넌트 */}
-                  {/* eslint-disable-next-line react-hooks/static-components */}
-                  <Theme>
-                    <div className="h-full w-full" />
-                  </Theme>
+        <section
+          ref={practiceViewportRef}
+          className="grid h-[calc(100vh-150px)] min-h-[680px] grid-rows-[minmax(0,1fr)_minmax(190px,240px)] gap-5 overflow-hidden"
+        >
+          <section className="grid min-h-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_220px]">
+            <div className="min-h-0 min-w-0 overflow-hidden">
+              {Theme ? (
+                <div className="relative h-full overflow-hidden rounded-2xl">
+                  <div className="absolute inset-0">
+                    {/* registry 동적 디스패치(꾸미기) — 모듈 상단 정의 안정 컴포넌트 */}
+                    {/* eslint-disable-next-line react-hooks/static-components */}
+                    <Theme>
+                      <div className="h-full w-full" />
+                    </Theme>
+                  </div>
+                  <div className="relative z-10 h-full">
+                    <TypingPracticePanel
+                      text={normalizedContent}
+                      typedText={normalizedTypedText}
+                      onChange={handleTypingChange}
+                      title={text.title}
+                      transparent
+                    />
+                  </div>
                 </div>
-                <div className="relative z-10">
+              ) : (
+                <div className="h-full overflow-hidden">
                   <TypingPracticePanel
                     text={normalizedContent}
                     typedText={normalizedTypedText}
                     onChange={handleTypingChange}
                     title={text.title}
-                    transparent
                   />
                 </div>
-              </div>
-            ) : (
-              <TypingPracticePanel
-                text={normalizedContent}
-                typedText={normalizedTypedText}
-                onChange={handleTypingChange}
-                title={text.title}
-              />
-            )}
+              )}
+            </div>
+
+            <aside className="flex min-h-0 flex-col gap-4 overflow-hidden">
+              <SpeedDisplay wpm={metrics.wpm} />
+              <AccuracyDisplay accuracy={metrics.accuracy} />
+              <TimerDisplay seconds={metrics.duration} />
+
+              <Button
+                variant="secondary"
+                className="w-full rounded-xl px-5 py-3 text-sm font-semibold"
+                onClick={handleRestart}
+              >
+                다시 시작
+              </Button>
+            </aside>
+          </section>
+
+          <div className="min-h-0 overflow-y-auto rounded-3xl">
+            <LiveTokenExplainer
+              text={normalizedContent}
+              typedText={normalizedTypedText}
+              language={text.language}
+            />
           </div>
-
-          <aside className="flex flex-col gap-4">
-            <SpeedDisplay wpm={metrics.wpm} />
-            <AccuracyDisplay accuracy={metrics.accuracy} />
-            <TimerDisplay seconds={metrics.duration} />
-          </aside>
         </section>
-
-        <LiveTokenExplainer
-          text={normalizedContent}
-          typedText={normalizedTypedText}
-          language={text.language}
-        />
 
         <section className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2">
           <div className="rounded-3xl border border-blue-100 bg-blue-50/60 p-8">
@@ -370,18 +386,27 @@ const PracticePage = () => {
             </h3>
 
             <p className="mb-4 leading-relaxed text-slate-600">
-  {text?.type === "symbol" ? (
-    <>
-      현재 <span className="font-bold text-slate-900">특수기호 집중 훈련</span> 모드입니다. 
-      알파벳 없이 코딩에 필수적인 기호들만 배치되었습니다. 손가락의 위치를 정확히 익히는 데 집중하세요!
-    </>
-  ) : (
-    <>
-      현재 연습 중인 코드는 <span className="font-bold text-slate-900">{text.language}</span> 기반 문제입니다.
-      반복되는 구조와 괄호, 대소문자 위치를 눈으로만 보지 말고 손의 리듬으로 익히는 데 집중해 보세요.
-    </>
-  )}
-</p>
+              {text?.type === "symbol" ? (
+                <>
+                  현재{" "}
+                  <span className="font-bold text-slate-900">
+                    특수기호 집중 훈련
+                  </span>{" "}
+                  모드입니다. 알파벳 없이 코딩에 필수적인 기호들만
+                  배치되었습니다. 손가락의 위치를 정확히 익히는 데
+                  집중하세요!
+                </>
+              ) : (
+                <>
+                  현재 연습 중인 코드는{" "}
+                  <span className="font-bold text-slate-900">
+                    {text.language}
+                  </span>{" "}
+                  기반 문제입니다. 반복되는 구조와 괄호, 대소문자 위치를
+                  눈으로만 보지 말고 손의 리듬으로 익히는 데 집중해 보세요.
+                </>
+              )}
+            </p>
 
             <div className="flex items-center gap-2 text-sm font-semibold text-blue-700">
               <span>⌨</span>
@@ -397,7 +422,8 @@ const PracticePage = () => {
               <div className="min-w-0">
                 <h4 className="font-bold text-slate-900">현재 기록</h4>
                 <p className="text-sm text-slate-600">
-                  속도 {metrics.wpm}, 정확도 {metrics.accuracy}%로 진행 중입니다.
+                  속도 {metrics.wpm}, 정확도 {metrics.accuracy}%로 진행
+                  중입니다.
                 </p>
               </div>
             </div>
