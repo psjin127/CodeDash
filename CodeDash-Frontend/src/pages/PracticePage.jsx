@@ -8,6 +8,7 @@ import TimerDisplay from "../components/practice/TimerDisplay";
 import AccuracyDisplay from "../components/practice/AccuracyDisplay";
 import SpeedDisplay from "../components/practice/SpeedDisplay";
 import TypingPracticePanel from "../components/practice/TypingPracticePanel";
+import LiveTokenExplainer from "../components/practice/LiveTokenExplainer";
 import Button from "../components/common/Button";
 import ResultModal from "../components/result/ResultModal";
 import { explainRecord } from "../api/aiApi";
@@ -354,6 +355,12 @@ const PracticePage = () => {
             <TimerDisplay seconds={metrics.duration} />
           </aside>
         </section>
+
+        <LiveTokenExplainer
+          text={normalizedContent}
+          typedText={normalizedTypedText}
+          language={text.language}
+        />
 
         <section className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2">
           <div className="rounded-3xl border border-blue-100 bg-blue-50/60 p-8">
