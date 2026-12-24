@@ -13,6 +13,7 @@ from jose import jwt, JWTError
 from passlib.context import CryptContext
 from sqlalchemy import distinct, func, or_, and_
 from sqlalchemy.orm import Session
+from pathlib import Path
 
 import models
 import schemas
@@ -50,7 +51,9 @@ app.add_middleware(
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
-SECRET_KEY = "codedash_super_secret_key"
+load_dotenv(Path(__file__).resolve().parent / ".env")
+
+SECRET_KEY = os.environ["SECRET_KEY"]
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 600
 
